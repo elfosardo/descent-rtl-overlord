@@ -39,7 +39,3 @@ No installation or backend is required—all board state is automatically persis
 ### Use Online (Recommended)
 Open **[https://elfosardo.github.io/descent-rtl-overlord/](https://elfosardo.github.io/descent-rtl-overlord/)** directly on your phone, tablet, or laptop.
 
-### Run Locally
-1. Clone the repository or download `index.html`:
-   ```bash
-   git clone [https://github.com/elfosardo/descent-rtl-overlord.git](https://github.com/elfosardo/descent-rtl-overlord.git)
