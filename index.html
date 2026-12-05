@@ -4,263 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Descent RTL — Assistente Signore Supremo (v0.22)</title>
-  <style>
-    :root {
-      --bg-dark: #121418;
-      --bg-card: #1c2026;
-      --bg-panel: #252a33;
-      --border: #363d49;
-      --text-main: #e8ecf2;
-      --text-muted: #9aa4b2;
-      --accent-red: #d94343;
-      --accent-gold: #e5a93c;
-      --accent-green: #2ea043;
-      --accent-blue: #3b82f6;
-      --accent-purple: #8b5cf6;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background-color: var(--bg-dark);
-      color: var(--text-main);
-      line-height: 1.5;
-      padding-bottom: 40px;
-    }
-
-    header {
-      background-color: var(--bg-card);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 20px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
-
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand h1 { font-size: 1.15rem; font-weight: 700; color: var(--accent-gold); letter-spacing: 0.3px; }
-    .brand span {
-      font-size: 0.78rem;
-      background: var(--bg-panel);
-      padding: 2px 8px;
-      border-radius: 12px;
-      color: var(--text-muted);
-      border: 1px solid var(--border);
-    }
-
-    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-
-    button {
-      background-color: var(--bg-panel);
-      color: var(--text-main);
-      border: 1px solid var(--border);
-      padding: 7px 12px;
-      border-radius: 6px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    button:hover:not(:disabled) { background-color: #313844; border-color: #4b5565; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button.primary { background-color: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
-    button.primary:hover:not(:disabled) { background-color: #2563eb; }
-    button.success { background-color: var(--accent-green); border-color: var(--accent-green); color: #fff; }
-    button.success:hover:not(:disabled) { background-color: #238636; }
-    button.danger { background-color: rgba(217, 67, 67, 0.15); border-color: var(--accent-red); color: #ff8080; }
-    button.danger:hover:not(:disabled) { background-color: var(--accent-red); color: #fff; }
-    button.warning { background-color: rgba(229, 169, 60, 0.15); border-color: var(--accent-gold); color: var(--accent-gold); }
-    button.warning:hover:not(:disabled) { background-color: var(--accent-gold); color: #121418; }
-
-    .container {
-      max-width: 1120px;
-      margin: 18px auto;
-      padding: 0 16px;
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 18px;
-    }
-
-    @media (min-width: 900px) {
-      .container { grid-template-columns: 350px 1fr; align-items: start; }
-    }
-
-    .card {
-      background-color: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-    }
-
-    .card-title {
-      font-size: 0.95rem;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: var(--text-muted);
-      margin-bottom: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 8px;
-    }
-
-    .resource-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background-color: var(--bg-panel);
-      padding: 10px 12px;
-      border-radius: 8px;
-      margin-bottom: 10px;
-      border: 1px solid var(--border);
-    }
-
-    .resource-info { display: flex; flex-direction: column; }
-    .resource-label { font-weight: 600; font-size: 0.92rem; }
-    .resource-sub { font-size: 0.76rem; color: var(--text-muted); }
-    .counter-controls { display: flex; align-items: center; gap: 8px; }
-    .counter-val { font-size: 1.25rem; font-weight: 700; min-width: 34px; text-align: center; }
-
-    .btn-circle {
-      width: 30px;
-      height: 30px;
-      padding: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.1rem;
-      border-radius: 6px;
-    }
-
-    .pool-bar {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      background: #16191f;
-      padding: 8px 10px;
-      border-radius: 6px;
-      margin-bottom: 12px;
-      display: flex;
-      justify-content: space-between;
-      border: 1px solid var(--border);
-    }
-
-    .pool-warning { color: #ff8080; font-weight: 600; }
-
-    .toggle-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-    .toggle-btn { padding: 10px; text-align: center; border-radius: 8px; font-size: 0.85rem; display: flex; flex-direction: column; gap: 4px; }
-    .toggle-btn.eyes-open { background: rgba(46, 160, 67, 0.18); border-color: var(--accent-green); color: #7ee787; }
-    .toggle-btn.eyes-closed { background: rgba(217, 67, 67, 0.18); border-color: var(--accent-red); color: #ff9393; }
-    .toggle-btn.genius-on { background: rgba(139, 92, 246, 0.2); border-color: var(--accent-purple); color: #c4b5fd; }
-
-    .phase-nav { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 16px; }
-    .phase-tab {
-      padding: 8px 4px;
-      font-size: 0.74rem;
-      text-align: center;
-      border-radius: 6px;
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      cursor: pointer;
-    }
-    .phase-tab.active { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; font-weight: 700; }
-    .phase-tab.completed { border-color: var(--accent-green); color: #7ee787; }
-
-    .phase-content {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 18px;
-      min-height: 280px;
-    }
-
-    .phase-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
-    .phase-header h2 { font-size: 1.15rem; color: var(--accent-gold); }
-
-    .badge { padding: 4px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; }
-    .badge-yes { background: rgba(46, 160, 67, 0.2); color: #7ee787; border: 1px solid var(--accent-green); }
-    .badge-no { background: rgba(154, 164, 178, 0.15); color: var(--text-muted); border: 1px solid var(--border); }
-    .badge-warn { background: rgba(229, 169, 60, 0.2); color: var(--accent-gold); border: 1px solid var(--accent-gold); }
-
-    .rule-box {
-      background: #16191f;
-      border-left: 3px solid var(--accent-blue);
-      padding: 12px 14px;
-      border-radius: 0 6px 6px 0;
-      margin: 12px 0;
-      font-size: 0.9rem;
-    }
-    .rule-box.warn { border-left-color: var(--accent-gold); }
-    .rule-box.danger { border-left-color: var(--accent-red); }
-    .rule-box ul { margin-left: 18px; margin-top: 6px; }
-    .rule-box li { margin-bottom: 4px; }
-
-    .action-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
-    .inline-input {
-      background: #121418;
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      padding: 7px 10px;
-      border-radius: 6px;
-      width: 85px;
-      font-size: 0.9rem;
-    }
-
-    .phase-footer { display: flex; justify-content: space-between; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
-
-    .monster-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 12px 0; }
-    @media (min-width: 600px) { .monster-tabs { grid-template-columns: repeat(4, 1fr); } }
-    .monster-btn { font-size: 0.8rem; padding: 8px 6px; }
-    .monster-btn.active { background: var(--accent-purple); border-color: var(--accent-purple); color: #fff; }
-
-    .reaction-item {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .reaction-details h4 { font-size: 0.92rem; margin-bottom: 2px; }
-    .reaction-details p { font-size: 0.8rem; color: var(--text-muted); }
-
-    .log-box {
-      margin-top: 14px;
-      background: #16191f;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 10px;
-      font-size: 0.82rem;
-      color: #cbd5e1;
-      max-height: 130px;
-      overflow-y: auto;
-    }
-    .log-entry { padding: 3px 0; border-bottom: 1px solid #222730; }
-    .log-entry:last-child { border-bottom: none; }
-
-    footer {
-      max-width: 1120px;
-      margin: 24px auto 0;
-      padding: 16px;
-      text-align: center;
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      border-top: 1px solid var(--border);
-    }
-  </style>
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 
@@ -270,13 +14,13 @@
     <span>Turno <strong id="turn-display">1</strong></span>
   </div>
   <div class="header-actions">
-    <button id="undo-btn" onclick="undoLastAction()" disabled title="Nessuna mossa da annullare">
+    <button id="undo-btn" disabled title="Nessuna mossa da annullare">
       ↩ Annulla (<span id="undo-count">0</span>)
     </button>
-    <button onclick="exportState()" title="Scarica salvataggio JSON su file">⬇ Esporta</button>
-    <button onclick="document.getElementById('import-file').click()" title="Carica salvataggio JSON da file">⬆ Importa</button>
-    <input type="file" id="import-file" accept=".json" style="display: none;" onchange="importState(event)">
-    <button class="danger" onclick="resetGame()">Reset</button>
+    <button id="export-btn" title="Scarica salvataggio JSON su file">⬇ Esporta</button>
+    <button id="import-btn" title="Carica salvataggio JSON da file">⬆ Importa</button>
+    <input type="file" id="import-file" accept=".json" style="display: none;">
+    <button id="reset-btn" class="danger">Reset</button>
   </div>
 </header>
 
@@ -294,9 +38,9 @@
           <span class="resource-sub">Rendita: +4 / turno</span>
         </div>
         <div class="counter-controls">
-          <button class="btn-circle" onclick="changeThreat(-1)">−</button>
+          <button id="threat-dec-btn" class="btn-circle">−</button>
           <span class="counter-val" id="threat-val" style="color: var(--accent-red);">0</span>
-          <button class="btn-circle" onclick="changeThreat(1)">+</button>
+          <button id="threat-inc-btn" class="btn-circle">+</button>
         </div>
       </div>
 
@@ -306,9 +50,9 @@
           <span class="resource-sub">Limite conversione: 8</span>
         </div>
         <div class="counter-controls">
-          <button class="btn-circle" onclick="spendHandToken()">−</button>
+          <button id="hand-dec-btn" class="btn-circle">−</button>
           <span class="counter-val" id="hand-val" style="color: var(--accent-gold);">3</span>
-          <button class="btn-circle" onclick="drawTokens(1)">+</button>
+          <button id="hand-inc-btn" class="btn-circle">+</button>
         </div>
       </div>
 
@@ -318,9 +62,9 @@
           <span class="resource-sub">Svuotamento = +3 Conquista SS</span>
         </div>
         <div class="counter-controls">
-          <button class="btn-circle" onclick="adjustPool(-1)">−</button>
+          <button id="reserve-dec-btn" class="btn-circle">−</button>
           <span class="counter-val" id="reserve-val">46</span>
-          <button class="btn-circle" onclick="adjustPool(1)">+</button>
+          <button id="reserve-inc-btn" class="btn-circle">+</button>
         </div>
       </div>
 
@@ -330,9 +74,9 @@
           <span class="resource-sub">Tornano in riserva a 0</span>
         </div>
         <div class="counter-controls">
-          <button class="btn-circle" onclick="adjustDiscard(-1)">−</button>
+          <button id="discard-dec-btn" class="btn-circle">−</button>
           <span class="counter-val" id="discard-val">0</span>
-          <button class="btn-circle" onclick="adjustDiscard(1)">+</button>
+          <button id="discard-inc-btn" class="btn-circle">+</button>
         </div>
       </div>
 
@@ -342,9 +86,9 @@
           <span class="resource-sub">+3 ogni ciclo mazzo</span>
         </div>
         <div class="counter-controls">
-          <button class="btn-circle" onclick="changeConquest(-1)">−</button>
+          <button id="conquest-dec-btn" class="btn-circle">−</button>
           <span class="counter-val" id="conquest-counter">0</span>
-          <button class="btn-circle" onclick="changeConquest(1)">+</button>
+          <button id="conquest-inc-btn" class="btn-circle">+</button>
         </div>
       </div>
 
@@ -354,11 +98,11 @@
       </div>
 
       <div class="toggle-grid">
-        <button id="eyes-btn" class="toggle-btn eyes-open" onclick="toggleEyes()">
+        <button id="eyes-btn" class="toggle-btn eyes-open">
           <strong>OCCHI: APERTI</strong>
           <span style="font-size: 0.74rem;">Spawn senza sovrapprezzo</span>
         </button>
-        <button id="genius-btn" class="toggle-btn" onclick="toggleGenius()">
+        <button id="genius-btn" class="toggle-btn">
           <strong>GENIO DEL MALE: OFF</strong>
           <span style="font-size: 0.74rem;">Rendita: +2 Segnalini</span>
         </button>
@@ -368,7 +112,7 @@
     <div class="card" style="margin-top: 18px;">
       <div class="card-title">
         <span>Registro Azioni</span>
-        <button style="padding: 2px 8px; font-size: 0.75rem;" onclick="clearLog()">Pulisci</button>
+        <button id="clear-log-btn" style="padding: 2px 8px; font-size: 0.75rem;">Pulisci</button>
       </div>
       <div class="log-box" id="action-log"></div>
     </div>
@@ -385,8 +129,8 @@
       <div class="phase-content" id="phase-content"></div>
 
       <div class="phase-footer">
-        <button id="prev-phase-btn" onclick="prevPhase()">← Fase Precedente</button>
-        <button id="next-phase-btn" class="primary" onclick="nextPhase()">Fase Successiva →</button>
+        <button id="prev-phase-btn">← Fase Precedente</button>
+        <button id="next-phase-btn" class="primary">Fase Successiva →</button>
       </div>
     </div>
 
@@ -401,7 +145,7 @@
           <h4>1. Apertura Porta / Scrigno / Ricerca</h4>
           <p>Requisito: <strong>Minaccia &ge; 4</strong> e <strong>&ge; 1 Segnalino</strong> &rarr; Pesca <strong>TRAPPOLA</strong></p>
         </div>
-        <button id="react-door-btn" onclick="triggerReaction('door')">Attiva Trappola (-1 Segn.)</button>
+        <button id="react-door-btn">Attiva Trappola (-1 Segn.)</button>
       </div>
 
       <div class="reaction-item">
@@ -409,7 +153,7 @@
           <h4>2. Movimento Eroe Ferito (&lt; 50% PF)</h4>
           <p>Requisito: <strong>Minaccia &ge; 2</strong> e <strong>&ge; 1 Segnalino</strong> &rarr; Pesca <strong>TRAPPOLA</strong></p>
         </div>
-        <button id="react-move-btn" onclick="triggerReaction('move')">Attiva Trappola (-1 Segn.)</button>
+        <button id="react-move-btn">Attiva Trappola (-1 Segn.)</button>
       </div>
 
       <div class="reaction-item">
@@ -417,7 +161,7 @@
           <h4>3. Attacco al Capo / Luogotenente</h4>
           <p>Requisito: <strong>Minaccia &ge; 2</strong> e <strong>&ge; 1 Segnalino</strong> &rarr; Pesca <strong>EVENTO COMBATTIMENTO</strong></p>
         </div>
-        <button id="react-leader-btn" onclick="triggerReaction('leader')">Evento Combatt. (-1 Segn.)</button>
+        <button id="react-leader-btn">Evento Combatt. (-1 Segn.)</button>
       </div>
 
       <div class="reaction-item">
@@ -425,7 +169,7 @@
           <h4>4. Risultato "X" / Difesa Eroe (&lt; 50% PF)</h4>
           <p>Requisito: <strong>Minaccia &ge; 2</strong> e <strong>&ge; 1 Segnalino</strong> &rarr; Pesca <strong>EVENTO COMBATTIMENTO</strong></p>
         </div>
-        <button id="react-xdef-btn" onclick="triggerReaction('xdef')">Evento Combatt. (-1 Segn.)</button>
+        <button id="react-xdef-btn">Evento Combatt. (-1 Segn.)</button>
       </div>
     </div>
   </div>
@@ -436,579 +180,6 @@
   <em>Descent: Journeys in the Dark</em> e <em>The Road to Legend</em> sono marchi registrati di Fantasy Flight Publishing, Inc. Progetto fan-made non commerciale.
 </footer>
 
-<script>
-  const STORAGE_KEY = "descent_rtl_overlord_state_v1";
-  const MAX_UNDO = 30;
-
-  const DEFAULT_STATE = {
-    turn: 1,
-    phase: 1,
-    threat: 0,
-    hand: 3,
-    reserve: 46,
-    discard: 0,
-    conquest: 0,
-    eyesOpen: true,
-    evilGenius: false,
-    incomeCollectedThisTurn: false,
-    lastConversionRoll: null,
-    selectedMonsterType: "brute",
-    logs: ["Partita inizializzata: 3 Segnalini in mano, 46 in riserva, Occhi APERTI."]
-  };
-
-  let state = loadState();
-  let undoStack = [];
-
-  function loadState() {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        const merged = { ...DEFAULT_STATE, ...parsed };
-        if (!merged.phase || merged.phase < 1 || merged.phase > 7) merged.phase = 1;
-        return merged;
-      }
-    } catch (e) {
-      console.error("Errore caricamento stato:", e);
-    }
-    return JSON.parse(JSON.stringify(DEFAULT_STATE));
-  }
-
-  function saveState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    render();
-  }
-
-  function pushUndoState(label) {
-    undoStack.push({ label: label, snapshot: JSON.stringify(state) });
-    if (undoStack.length > MAX_UNDO) undoStack.shift();
-  }
-
-  function undoLastAction() {
-    if (undoStack.length === 0) return;
-    const prev = undoStack.pop();
-    state = JSON.parse(prev.snapshot);
-    addLog("↩ Annullata azione: " + prev.label, false);
-    saveState();
-  }
-
-  function addLog(text, shouldSave) {
-    if (shouldSave === undefined) shouldSave = true;
-    const timestamp = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    state.logs.unshift("[T" + state.turn + " - " + timestamp + "] " + text);
-    if (state.logs.length > 40) state.logs.pop();
-    if (shouldSave) saveState();
-  }
-
-  function clearLog() {
-    pushUndoState("Pulisci registro");
-    state.logs = [];
-    saveState();
-  }
-
-  function exportState() {
-    const data = JSON.stringify(state, null, 2);
-    const blob = new Blob([data], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    const dateStr = new Date().toISOString().slice(0, 10);
-    a.href = url;
-    a.download = "descent-overlord-T" + state.turn + "-" + dateStr + ".json";
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  function importState(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      try {
-        const parsed = JSON.parse(e.target.result);
-        if (typeof parsed !== "object" || parsed === null || typeof parsed.threat !== "number") {
-          throw new Error("Formato non valido");
-        }
-        pushUndoState("Importa salvataggio JSON");
-        state = { ...DEFAULT_STATE, ...parsed };
-        if (!state.phase || state.phase < 1 || state.phase > 7) state.phase = 1;
-        addLog("Salvataggio importato correttamente da file JSON.", false);
-        saveState();
-      } catch (err) {
-        alert("Errore: il file selezionato non è un salvataggio valido.");
-      } finally {
-        event.target.value = "";
-      }
-    };
-    reader.readAsText(file);
-  }
-
-  function drawTokens(count) {
-    if (count <= 0) return;
-    pushUndoState("Pesca " + count + " segnalini");
-    let drawn = 0;
-    for (let i = 0; i < count; i++) {
-      if (state.reserve === 0) {
-        if (state.discard > 0) {
-          state.reserve = state.discard;
-          state.discard = 0;
-          state.conquest += 3;
-          addLog("Riserva esaurita! +3 Punti Conquista SS e scarti rimescolati.", false);
-        } else {
-          break;
-        }
-      }
-      state.reserve--;
-      state.hand++;
-      drawn++;
-      if (state.reserve === 0 && state.discard > 0) {
-        state.reserve = state.discard;
-        state.discard = 0;
-        state.conquest += 3;
-        addLog("Ultimo segnalino pescato! +3 Punti Conquista SS e scarti rimescolati.", false);
-      }
-    }
-    if (drawn > 0) {
-      addLog("Pescati " + drawn + " segnalini in mano (Mano: " + state.hand + ").", false);
-    }
-    saveState();
-  }
-
-  function spendHandToken(reason) {
-    if (!reason) reason = "Speso 1 segnalino dalla mano";
-    if (state.hand <= 0) return;
-    pushUndoState(reason);
-    state.hand--;
-    state.discard++;
-    addLog(reason + " (Mano: " + state.hand + ", Scarti: " + state.discard + ").", false);
-    saveState();
-  }
-
-  function changeThreat(delta) {
-    if (state.threat + delta < 0) return;
-    pushUndoState("Minaccia " + (delta >= 0 ? "+" + delta : delta));
-    state.threat += delta;
-    saveState();
-  }
-
-  function changeConquest(delta) {
-    if (state.conquest + delta < 0) return;
-    pushUndoState("Conquista SS " + (delta >= 0 ? "+" + delta : delta));
-    state.conquest += delta;
-    saveState();
-  }
-
-  function adjustPool(delta) {
-    if (delta > 0 && state.discard > 0) {
-      pushUndoState("Sposta 1 da Scarti a Riserva");
-      state.discard--;
-      state.reserve++;
-      saveState();
-    } else if (delta < 0 && state.reserve > 0) {
-      pushUndoState("Sposta 1 da Riserva a Scarti");
-      state.reserve--;
-      state.discard++;
-      saveState();
-    }
-  }
-
-  function adjustDiscard(delta) {
-    adjustPool(-delta);
-  }
-
-  function toggleEyes() {
-    pushUndoState("Cambia stato Occhi");
-    state.eyesOpen = !state.eyesOpen;
-    addLog("Occhi del Signore Supremo impostati su: " + (state.eyesOpen ? "APERTI" : "CHIUSI") + ".", false);
-    saveState();
-  }
-
-  function toggleGenius() {
-    pushUndoState("Toggle Genio del Male");
-    state.evilGenius = !state.evilGenius;
-    addLog("Genio del Male " + (state.evilGenius ? "ATTIVO (+3 segnalini)" : "DISATTIVO (+2 segnalini)") + ".", false);
-    saveState();
-  }
-
-  function collectIncome() {
-    if (state.incomeCollectedThisTurn) return;
-    pushUndoState("Incassa Rendita");
-    const tokensToDraw = state.evilGenius ? 3 : 2;
-    state.threat += 4;
-    state.incomeCollectedThisTurn = true;
-
-    for (let i = 0; i < tokensToDraw; i++) {
-      if (state.reserve === 0 && state.discard > 0) {
-        state.reserve = state.discard;
-        state.discard = 0;
-        state.conquest += 3;
-        addLog("Riserva esaurita durante rendita! +3 Conquista SS.", false);
-      }
-      if (state.reserve > 0) {
-        state.reserve--;
-        state.hand++;
-        if (state.reserve === 0 && state.discard > 0) {
-          state.reserve = state.discard;
-          state.discard = 0;
-          state.conquest += 3;
-          addLog("Ultimo segnalino pescato! +3 Conquista SS.", false);
-        }
-      }
-    }
-    addLog("Rendita incassata: +4 Minaccia e +" + tokensToDraw + " Segnalini.", false);
-    saveState();
-  }
-
-  function rollExcessConversion() {
-    if (state.hand <= 8) return;
-    const costInput = document.getElementById("excess-card-cost");
-    const cardCost = Math.max(0, parseInt(costInput ? costInput.value : "0", 10) || 0);
-
-    pushUndoState("Conversione eccesso mano (1d6)");
-    const roll = Math.floor(Math.random() * 6) + 1;
-    let deck = "";
-    if (roll === 1) deck = "POTERE (Power)";
-    else if (roll === 2) deck = "TRAPPOLA (Trap)";
-    else if (roll <= 4) deck = "EVOCAZIONE (Spawn)";
-    else deck = "EVENTO (Event)";
-
-    state.hand--;
-    state.discard++;
-    state.threat += cardCost;
-    state.lastConversionRoll = { roll: roll, deck: deck, cardCost: cardCost };
-
-    addLog("Conversione Eccesso: 1d6 = " + roll + " [" + deck + "], +" + cardCost + " Minaccia, -1 Segnalino.", false);
-    saveState();
-  }
-
-  function resolveSpawn() {
-    const costInput = document.getElementById("spawn-cost-input");
-    const baseCost = Math.max(0, parseInt(costInput ? costInput.value : "0", 10) || 0);
-    const penalty = state.eyesOpen ? 0 : 15;
-    const totalThreatCost = baseCost + penalty;
-
-    if (state.threat < totalThreatCost) {
-      alert("Minaccia insufficiente! Servono " + totalThreatCost + " punti Minaccia.");
-      return;
-    }
-    if (state.hand < 1) {
-      alert("Serve almeno 1 Segnalino Carta in mano.");
-      return;
-    }
-
-    pushUndoState("Risolvi Evocazione (Spawn)");
-    state.threat -= totalThreatCost;
-    state.hand--;
-    state.discard++;
-    state.eyesOpen = false;
-
-    addLog("Evocazione risolta! Pagati " + totalThreatCost + " Minaccia e 1 Segnalino. Occhi CHIUSI.", false);
-    saveState();
-  }
-
-  function resolvePowerOrCharm(type) {
-    const costInput = document.getElementById("power-cost-input");
-    const cost = Math.max(0, parseInt(costInput ? costInput.value : "0", 10) || 0);
-
-    if (state.threat < cost || state.hand < 1) {
-      alert("Risorse insufficienti.");
-      return;
-    }
-
-    const label = type === "power" ? "Carta Potere" : "Seduzione Oscura";
-    pushUndoState("Gioca " + label);
-    state.threat -= cost;
-    state.hand--;
-    state.discard++;
-    addLog("Giocata " + label + ": pagati " + cost + " Minaccia e 1 Segnalino.", false);
-    saveState();
-  }
-
-  function triggerReaction(type) {
-    const minThreat = type === "door" ? 4 : 2;
-    if (state.threat < minThreat || state.hand < 1) return;
-
-    const names = {
-      door: "Trappola Porta/Scrigno/Ricerca",
-      move: "Trappola Movimento Eroe (<50% PF)",
-      leader: "Evento Combattimento (Attacco al Capo)",
-      xdef: "Evento Combattimento (Risultato X / Difesa <50% PF)"
-    };
-    spendHandToken("Reazione Eroi: " + names[type]);
-  }
-
-  function setPhase(p) {
-    if (p < 1 || p > 7) return;
-    pushUndoState("Vai a Fase " + p);
-    state.phase = p;
-    saveState();
-  }
-
-  function prevPhase() {
-    if (state.phase > 1) setPhase(state.phase - 1);
-  }
-
-  function nextPhase() {
-    if (state.phase < 7) {
-      setPhase(state.phase + 1);
-    } else {
-      pushUndoState("Fine Turno -> Nuovo Turno");
-      state.turn++;
-      state.phase = 1;
-      state.incomeCollectedThisTurn = false;
-      state.lastConversionRoll = null;
-      addLog("--- INIZIO TURNO " + state.turn + " ---", false);
-      saveState();
-    }
-  }
-
-  function selectMonsterType(type) {
-    state.selectedMonsterType = type;
-    saveState();
-  }
-
-  function resetGame() {
-    if (!confirm("Azzerare tutta la partita e riportare le risorse ai valori iniziali?")) return;
-    pushUndoState("Reset Partita");
-    state = JSON.parse(JSON.stringify(DEFAULT_STATE));
-    saveState();
-  }
-
-  function render() {
-    document.getElementById("turn-display").textContent = state.turn;
-    document.getElementById("threat-val").textContent = state.threat;
-    document.getElementById("hand-val").textContent = state.hand;
-    document.getElementById("reserve-val").textContent = state.reserve;
-    document.getElementById("discard-val").textContent = state.discard;
-    document.getElementById("conquest-counter").textContent = state.conquest;
-    document.getElementById("conquest-val").textContent = state.conquest;
-    document.getElementById("phase-num-label").textContent = state.phase;
-
-    const undoBtn = document.getElementById("undo-btn");
-    document.getElementById("undo-count").textContent = undoStack.length;
-    undoBtn.disabled = undoStack.length === 0;
-    undoBtn.title = undoStack.length > 0
-      ? "Annulla: " + undoStack[undoStack.length - 1].label + " (Ctrl+Z)"
-      : "Nessuna mossa da annullare";
-
-    const total = state.hand + state.reserve + state.discard;
-    document.getElementById("total-tokens").textContent = total;
-    const poolMsg = document.getElementById("pool-msg");
-    if (total === 49) {
-      poolMsg.textContent = "Pool OK (49)";
-      poolMsg.className = "";
-      poolMsg.style.color = "#7ee787";
-    } else {
-      poolMsg.textContent = "Attenzione: Totale " + total + " (atteso 49)";
-      poolMsg.className = "pool-warning";
-    }
-
-    const eyesBtn = document.getElementById("eyes-btn");
-    if (state.eyesOpen) {
-      eyesBtn.className = "toggle-btn eyes-open";
-      eyesBtn.innerHTML = '<strong>OCCHI: APERTI</strong><span style="font-size:0.74rem;">Spawn senza sovrapprezzo</span>';
-    } else {
-      eyesBtn.className = "toggle-btn eyes-closed";
-      eyesBtn.innerHTML = '<strong>OCCHI: CHIUSI</strong><span style="font-size:0.74rem;">+15 Minaccia allo Spawn</span>';
-    }
-
-    const geniusBtn = document.getElementById("genius-btn");
-    if (state.evilGenius) {
-      geniusBtn.className = "toggle-btn genius-on";
-      geniusBtn.innerHTML = '<strong>GENIO DEL MALE: ON</strong><span style="font-size:0.74rem;">Rendita: +3 Segnalini</span>';
-    } else {
-      geniusBtn.className = "toggle-btn";
-      geniusBtn.innerHTML = '<strong>GENIO DEL MALE: OFF</strong><span style="font-size:0.74rem;">Rendita: +2 Segnalini</span>';
-    }
-
-    document.getElementById("react-door-btn").disabled = !(state.threat >= 4 && state.hand >= 1);
-    document.getElementById("react-move-btn").disabled = !(state.threat >= 2 && state.hand >= 1);
-    document.getElementById("react-leader-btn").disabled = !(state.threat >= 2 && state.hand >= 1);
-    document.getElementById("react-xdef-btn").disabled = !(state.threat >= 2 && state.hand >= 1);
-
-    const phaseNames = [
-      "1. Manutenz.",
-      "2. Rendita",
-      "3. Eccesso",
-      "4. Eventi",
-      "5. Spawn",
-      "6. Potere",
-      "7. Mostri"
-    ];
-    const navEl = document.getElementById("phase-nav");
-    navEl.innerHTML = phaseNames.map(function(name, idx) {
-      const pNum = idx + 1;
-      const cls = pNum === state.phase ? "active" : (pNum < state.phase ? "completed" : "");
-      return '<div class="phase-tab ' + cls + '" onclick="setPhase(' + pNum + ')">' + name + '</div>';
-    }).join("");
-
-    document.getElementById("prev-phase-btn").disabled = state.phase === 1;
-    const nextBtn = document.getElementById("next-phase-btn");
-    if (state.phase === 7) {
-      nextBtn.textContent = "Concludi Turno →";
-      nextBtn.className = "success";
-    } else {
-      nextBtn.textContent = "Fase Successiva →";
-      nextBtn.className = "primary";
-    }
-
-    renderPhaseBody();
-    renderLogs();
-  }
-
-  function renderPhaseBody() {
-    const container = document.getElementById("phase-content");
-
-    if (state.phase === 1) {
-      container.innerHTML =
-        '<div class="phase-header"><h2>Fase 1: Manutenzione e Inizio Turno</h2><span class="badge badge-warn">Manuale</span></div>' +
-        '<div class="rule-box"><strong>Controlli preliminari prima della Rendita:</strong><ul>' +
-        '<li><strong>Ripristino:</strong> Rinfresca carte Potere, abilità o effetti esauriti nel turno precedente.</li>' +
-        '<li><strong>Stati Alterati sui Mostri:</strong> Risolvi danni continui o condizioni (<em>Bruciare, Veleno, Stordimento, Ragnatela</em>).</li>' +
-        '<li><strong>Carte "Inizio Turno":</strong> Risolvi eventuali effetti attivi all\'inizio del turno del Signore Supremo.</li>' +
-        '</ul></div>';
-    } else if (state.phase === 2) {
-      const tokensGain = state.evilGenius ? 3 : 2;
-      container.innerHTML =
-        '<div class="phase-header"><h2>Fase 2: Rendita (Income)</h2><span class="badge ' +
-        (state.incomeCollectedThisTurn ? "badge-yes" : "badge-warn") + '">' +
-        (state.incomeCollectedThisTurn ? "Incassata" : "Da Incassare") + '</span></div>' +
-        '<div class="rule-box"><p>Il Signore Supremo guadagna automaticamente <strong>+4 Minaccia</strong> e <strong>+' + tokensGain + ' Segnalini Carta</strong>' +
-        (state.evilGenius ? " (Genio del Male attivo)" : "") + '.</p><ul>' +
-        '<li>Se la Riserva Generale raggiunge 0, il Signore Supremo guadagna subito <strong>+3 Punti Conquista</strong> e rimescola gli scarti nella riserva.</li>' +
-        '</ul></div><div class="action-row"><button class="success" onclick="collectIncome()" ' +
-        (state.incomeCollectedThisTurn ? "disabled" : "") + '>' +
-        (state.incomeCollectedThisTurn ? "✓ Rendita già incassata questo turno" : "Incassa +4 Minaccia e +" + tokensGain + " Segnalini") +
-        '</button></div>';
-    } else if (state.phase === 3) {
-      const excess = Math.max(0, state.hand - 8);
-      const rollInfo = state.lastConversionRoll
-        ? '<div class="rule-box warn"><strong>Ultimo tiro 1d6:</strong> Uscito <strong>' + state.lastConversionRoll.roll +
-          '</strong> &rarr; Mazzo <strong>' + state.lastConversionRoll.deck + '</strong> (+' + state.lastConversionRoll.cardCost + ' Minaccia).</div>'
-        : "";
-      const actionHtml = excess > 0
-        ? '<div class="action-row"><label for="excess-card-cost" style="font-size:0.85rem;">Costo carta rivelata:</label>' +
-          '<input type="number" id="excess-card-cost" class="inline-input" value="2" min="0" max="20">' +
-          '<button class="warning" onclick="rollExcessConversion()">🎲 Tira 1d6 &amp; Converti 1 Segnalino</button></div>'
-        : '<p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 10px;">Hai <strong>' + state.hand + '</strong> segnalini in mano (&le; 8). Puoi procedere alla Fase 4.</p>';
-
-      container.innerHTML =
-        '<div class="phase-header"><h2>Fase 3: Conversione Mano in Eccesso (&gt; 8)</h2><span class="badge ' +
-        (excess > 0 ? "badge-warn" : "badge-no") + '">' +
-        (excess > 0 ? "Eccesso: " + excess + " segnalini" : "Nessun Eccesso") + '</span></div>' +
-        '<div class="rule-box"><p>Se i Segnalini in Mano sono <strong>più di 8</strong>, scarta l\'eccedenza fino a tornare a 8 (<em>non scartare mai l\'ultimo segnalino rimasto in mano</em>).</p><ul>' +
-        '<li><strong>1</strong> = Mazzo Potere | <strong>2</strong> = Mazzo Trappola | <strong>3–4</strong> = Mazzo Evocazione | <strong>5–6</strong> = Mazzo Evento</li>' +
-        '<li>Rivela la prima carta del mazzo estratto, guadagna <strong>Minaccia = Costo della carta</strong> e scarta carta e segnalino.</li>' +
-        '</ul></div>' + actionHtml + rollInfo;
-    } else if (state.phase === 4) {
-      const canTrigger = state.threat >= 12 && state.hand >= 1;
-      container.innerHTML =
-        '<div class="phase-header"><h2>Fase 4: Verifica Evento (Event Check)</h2><span class="badge ' +
-        (canTrigger ? "badge-yes" : "badge-no") + '">' + (canTrigger ? "Innesco Attivo" : "Non Attivabile") + '</span></div>' +
-        '<div class="rule-box"><p><strong>Condizione:</strong> Minaccia &ge; 12 e almeno 1 Segnalino Carta in mano.</p><ul>' +
-        '<li>Se soddisfatta, pesca 1 carta dal mazzo <strong>EVENTO</strong>.</li>' +
-        '<li>Se è valida e pagabile con la Minaccia attuale, pagane il costo e risolvila subito; altrimenti rimescolala nel mazzo.</li>' +
-        '</ul></div><div class="action-row"><button onclick="spendHandToken(\'Speso 1 segnalino per Evento\')" ' +
-        (state.hand < 1 ? "disabled" : "") + '>Scarta 1 Segnalino per Evento giocato</button></div>';
-    } else if (state.phase === 5) {
-      const triggered = state.eyesOpen || state.threat >= 20 || (state.threat >= 13 && state.hand >= 4);
-      const penalty = state.eyesOpen ? 0 : 15;
-      container.innerHTML =
-        '<div class="phase-header"><h2>Fase 5: Verifica Evocazione (Spawn Check)</h2><span class="badge ' +
-        (triggered ? "badge-yes" : "badge-no") + '">' + (triggered ? "Verifica Richiesta" : "Nessuno Spawn") + '</span></div>' +
-        '<div class="rule-box ' + (!state.eyesOpen ? "danger" : "") + '">' +
-        '<p><strong>Condizioni di Innesco (almeno una):</strong> Occhi APERTI <strong>OPPURE</strong> Minaccia &ge; 20 <strong>OPPURE</strong> (Minaccia &ge; 13 e &ge; 4 Segnalini).</p><ul>' +
-        '<li><strong>Stato Occhi Attuale:</strong> ' + (state.eyesOpen ? "APERTI (nessun malus)" : "<strong>CHIUSI (+15 Minaccia al costo della carta!)</strong>") + '</li>' +
-        '<li><strong>Priorità Posizionamento:</strong> 1. Attacco Immediato &rarr; 2. Pressione sull\'Eroe più debole &rarr; 3. Blocco Rune/Passaggi.</li>' +
-        '</ul></div><div class="action-row"><label for="spawn-cost-input" style="font-size:0.85rem;">Costo carta Evocazione:</label>' +
-        '<input type="number" id="spawn-cost-input" class="inline-input" value="4" min="0" max="30">' +
-        '<span style="font-size:0.82rem; color: var(--text-muted);">' +
-        (penalty > 0 ? "(+15 auto = Totale costo + 15)" : "(+0 Occhi Aperti)") +
-        '</span><button class="success" onclick="resolveSpawn()">Risolvi Evocazione &amp; Chiudi Occhi</button></div>';
-    } else if (state.phase === 6) {
-      const powerReady = (state.threat >= 16 && state.hand >= 1) || (state.threat >= 10 && state.hand >= 4);
-      const charmReady = (state.threat >= 8 && state.hand >= 1) || (state.threat >= 2 && state.hand >= 4);
-      container.innerHTML =
-        '<div class="phase-header"><h2>Fase 6: Potere &amp; Seduzione Oscura</h2><span class="badge ' +
-        (powerReady || charmReady ? "badge-yes" : "badge-no") + '">' +
-        (powerReady ? "Potere Pronto" : (charmReady ? "Seduzione Pronta" : "Sotto Soglia")) + '</span></div>' +
-        '<div class="rule-box"><ul>' +
-        '<li><strong>Carta Potere:</strong> Se limite campagna non raggiunto (Rame 1 / Argento 2 / Oro 3) e (Minaccia &ge; 16 + &ge; 1 Segn.) OPPURE (Minaccia &ge; 10 + &ge; 4 Segn.) &rarr; Pesca dal mazzo <strong>POTERE</strong>.</li>' +
-        '<li><strong>Seduzione Oscura (Dark Charm):</strong> Se almeno un Eroe ha <strong>PF &lt; 50%</strong> e (Minaccia &ge; 8 + &ge; 1 Segn.) OPPURE (Minaccia &ge; 2 + &ge; 4 Segn.) &rarr; Pesca per attivare <em>Seduzione Oscura</em> sull\'Eroe ferito.</li>' +
-        '</ul></div><div class="action-row"><label for="power-cost-input" style="font-size:0.85rem;">Costo carta:</label>' +
-        '<input type="number" id="power-cost-input" class="inline-input" value="3" min="0" max="20">' +
-        '<button class="primary" onclick="resolvePowerOrCharm(\'power\')">Paga Potere</button>' +
-        '<button class="warning" onclick="resolvePowerOrCharm(\'charm\')">Paga Seduzione Oscura</button></div>';
-    } else if (state.phase === 7) {
-      const tactics = {
-        brute: {
-          title: "Bruti / Mischia (Uomini Bestia, Ragni, Scheletri Guerrieri)",
-          steps: [
-            "<strong>Bersaglio:</strong> Eroe più debole (PF attuali) &rarr; Meno Armatura &rarr; Conquista maggiore &rarr; Più vicino.",
-            "<strong>Movimento &amp; Attacco:</strong> Muovi fino al contatto diretto (preferendo affiancare se ha <em>Branco</em>) ed esegui l'attacco con abilità offensive (es. <em>Colpire/Bash</em>).",
-            "<strong>PM Residui:</strong> Se elimini il bersaglio e restano PM, avanza verso il prossimo Eroe o blocca un passaggio."
-          ]
-        },
-        mage: {
-          title: "Maghi / Supporto (Stregoni, Negromanti, Sacerdoti)",
-          steps: [
-            "<strong>Abilità Speciali:</strong> Se ha <em>Comando</em>, resta entro 3 caselle dall'alleato più forte. Se ha <em>Ragnatela</em>, blocca l'Eroe da mischia più vicino.",
-            "<strong>Bersaglio:</strong> Ignora i guerrieri corazzati se c'è un Eroe di supporto o con meno Armatura in Linea di Vista.",
-            "<strong>Movimento Spezzato:</strong> Muovi il minimo per ottenere LoS/Gittata, attacca, poi usa i PM residui per retrocedere a distanza di sicurezza."
-          ]
-        },
-        hunter: {
-          title: "Cacciatori / Volanti (Segugi, Arpie, Tiratori)",
-          steps: [
-            "<strong>Bersaglio:</strong> Scegli l'Eroe con meno PF/Armatura colpibile evitando contrattacchi.",
-            "<strong>Tattica Hit &amp; Run:</strong> Muovi il minimo per attaccare, poi spendi tutti i PM residui per uscire dalla portata di carica degli Eroi, spezzare la LoS dietro un muro o coprirti dietro un Bruto."
-          ]
-        },
-        giant: {
-          title: "Giganti / Guardiani (Ogre, Draghi, Golem)",
-          steps: [
-            "<strong>Attacchi ad Area:</strong> Se ha <em>Soffio, Spazzata</em> o <em>Esplosione</em>, posizionati per colpire almeno 2 Eroi.",
-            "<strong>Controllo Territorio:</strong> Altrimenti muovi per sigillare colli di bottiglia, proteggere il Capo o occupare Rune/Glifi."
-          ]
-        }
-      };
-      const t = tactics[state.selectedMonsterType] || tactics.brute;
-      const canXRule = state.threat >= 2 && state.hand >= 1;
-
-      container.innerHTML =
-        '<div class="phase-header"><h2>Fase 7: Attivazione &amp; Tattica Mostri</h2><span class="badge badge-warn">Capo &gt; Mastro &gt; Normale</span></div>' +
-        '<div class="monster-tabs">' +
-        '<button class="monster-btn ' + (state.selectedMonsterType === "brute" ? "active" : "") + '" onclick="selectMonsterType(\'brute\')">Bruti / Mischia</button>' +
-        '<button class="monster-btn ' + (state.selectedMonsterType === "mage" ? "active" : "") + '" onclick="selectMonsterType(\'mage\')">Maghi / Supporto</button>' +
-        '<button class="monster-btn ' + (state.selectedMonsterType === "hunter" ? "active" : "") + '" onclick="selectMonsterType(\'hunter\')">Cacciatori / Volanti</button>' +
-        '<button class="monster-btn ' + (state.selectedMonsterType === "giant" ? "active" : "") + '" onclick="selectMonsterType(\'giant\')">Giganti / Guardiani</button>' +
-        '</div><div class="rule-box"><strong>' + t.title + '</strong><ul>' +
-        t.steps.map(function(s) { return "<li>" + s + "</li>"; }).join("") +
-        '</ul></div><div class="rule-box danger"><strong>Regola Risultato "X" / Eroe &lt; 50% PF:</strong> ' +
-        'Se un mostro attacca un Eroe con <strong>PF &lt; 50%</strong> oppure ottiene <strong>"X"</strong> sui dadi (e hai Minaccia &ge; 2 + &ge; 1 Segnalino), pesca 1 carta <strong>EVENTO COMBATTIMENTO</strong>.' +
-        '<div class="action-row" style="margin-top: 8px;"><button class="danger" onclick="spendHandToken(\'Evento Combattimento (Regola X / <50% PF)\')" ' +
-        (!canXRule ? "disabled" : "") + '>Pesca/Gioca Evento Combattimento (-1 Segn.)</button></div></div>';
-    }
-  }
-
-  function renderLogs() {
-    const logEl = document.getElementById("action-log");
-    if (state.logs.length === 0) {
-      logEl.innerHTML = '<div style="color: var(--text-muted);">Nessuna azione registrata.</div>';
-      return;
-    }
-    logEl.innerHTML = state.logs.map(function(entry) {
-      return '<div class="log-entry">' + entry + '</div>';
-    }).join("");
-  }
-
-  document.addEventListener("keydown", function(e) {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
-      e.preventDefault();
-      undoLastAction();
-    }
-  });
-
-  render();
-</script>
+<script type="module" src="js/ui.js"></script>
 </body>
 </html>
