@@ -1,5 +1,5 @@
-import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js";
-import { DEFAULT_CAMPAIGN_STATE, DEFAULT_CITIES, getCampaignLevel } from "./campaign-data.js";
+import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js?v=2";
+import { DEFAULT_CAMPAIGN_STATE, DEFAULT_CITIES, getCampaignLevel } from "./campaign-data.js?v=2";
 
 function cloneDefaultCampaign() {
   return JSON.parse(JSON.stringify(DEFAULT_CAMPAIGN_STATE));
@@ -12,7 +12,8 @@ function cloneDefaultState() {
 }
 
 function normalizePhase(phase) {
-  return !phase || phase < 1 || phase > 7 ? 1 : phase;
+  const num = Number(phase);
+  return !num || num < 1 || num > 7 ? 1 : num;
 }
 
 function mergeCampaign(rawCampaign) {

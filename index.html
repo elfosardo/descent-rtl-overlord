@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Descent RTL — Assistente Signore Supremo (v0.22)</title>
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/styles.css?v=2">
 </head>
 <body>
 
@@ -186,6 +186,16 @@
   <em>Descent: Journeys in the Dark</em> e <em>The Road to Legend</em> sono marchi registrati di Fantasy Flight Publishing, Inc. Progetto fan-made non commerciale.
 </footer>
 
-<script type="module" src="js/ui.js"></script>
+<script type="module" src="js/ui.js?v=2"></script>
+<script>
+  window.addEventListener("load", function () {
+    if (window.location.protocol === "file:" && !window.__DESCENT_RTL_READY__) {
+      var banner = document.createElement("div");
+      banner.style.cssText = "background:#3b1616;color:#fecaca;border-bottom:1px solid #d94343;padding:10px 16px;font-size:0.88rem;text-align:center;";
+      banner.textContent = "Apertura via file:// rilevata: i moduli ES6 sono bloccati dal browser in locale. Avvia un server HTTP (es. python3 -m http.server) oppure usa la pagina GitHub Pages.";
+      document.body.insertBefore(banner, document.body.firstChild);
+    }
+  });
+</script>
 </body>
 </html>

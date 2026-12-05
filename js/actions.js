@@ -4,8 +4,8 @@ import {
   CLOSED_EYES_SPAWN_PENALTY,
   CONVERSION_DECKS,
   REACTIONS
-} from "./rules.js";
-import { getState, saveState, pushUndoState, addLog } from "./state.js";
+} from "./rules.js?v=2";
+import { getState, saveState, pushUndoState, addLog } from "./state.js?v=2";
 
 function recycleDiscardIntoReserve(state, logMessage) {
   if (state.reserve === 0 && state.discard > 0) {

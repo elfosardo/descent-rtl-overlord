@@ -11,8 +11,8 @@ import {
   getCityConnections,
   findNextStepTowardNearestUnrazed,
   rollBlackPowerDie
-} from "./campaign-data.js";
-import { getState, saveState, pushUndoState, addLog } from "./state.js";
+} from "./campaign-data.js?v=2";
+import { getState, saveState, pushUndoState, addLog } from "./state.js?v=2";
 
 let selectedCity = "Tamalir";
 let activeWeekStep = 1;

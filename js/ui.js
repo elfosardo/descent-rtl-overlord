@@ -6,7 +6,7 @@ import {
   MONSTER_TABS,
   TACTICS,
   REACTIONS
-} from "./rules.js";
+} from "./rules.js?v=2";
 import {
   getState,
   getUndoStack,
@@ -16,7 +16,7 @@ import {
   resetState,
   exportState,
   importState
-} from "./state.js";
+} from "./state.js?v=2";
 import {
   drawTokens,
   spendHandToken,
@@ -35,8 +35,8 @@ import {
   prevPhase,
   nextPhase,
   selectMonsterType
-} from "./actions.js";
-import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js";
+} from "./actions.js?v=2";
+import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js?v=2";
 
 let activeMode = "dungeon";
 
@@ -376,6 +376,9 @@ function init() {
   initCampaignUI();
   setAppMode("dungeon");
   render();
+  if (typeof window !== "undefined") {
+    window.__DESCENT_RTL_READY__ = true;
+  }
 }
 
 if (document.readyState === "loading") {
