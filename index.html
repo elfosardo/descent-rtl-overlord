@@ -669,6 +669,13 @@
         </div>
         <button id="react-leader-btn" onclick="triggerReaction('leader')">Evento Combatt. (-1 Segn.)</button>
       </div>
+      <div class="reaction-item">
+        <div class="reaction-details">
+          <h4>4. Risultato "X" / Difesa Eroe (&lt; 50% PF)</h4>
+          <p>Requisito: <strong>Minaccia &ge; 2</strong> e <strong>&ge; 1 Segnalino</strong> &rarr; Pesca <strong>EVENTO COMBATTIMENTO</strong></p>
+        </div>
+        <button id="react-xdef-btn" onclick="triggerReaction('xdef')">Evento Combatt. (-1 Segn.)</button>
+      </div>
     </div>
   </div>
 </div>
@@ -975,6 +982,7 @@
       door: "Trappola Porta/Scrigno/Ricerca",
       move: "Trappola Movimento Eroe (<50% PF)",
       leader: "Evento Combattimento (Attacco al Capo)"
+      xdef: "Evento Combattimento (Risultato X / Difesa <50% PF)"
     };
     spendHandToken(`Reazione Eroi: ${names[type]}`);
   }
@@ -1073,6 +1081,7 @@
     document.getElementById("react-door-btn").disabled = !(state.threat >= 4 && state.hand >= 1);
     document.getElementById("react-move-btn").disabled = !(state.threat >= 2 && state.hand >= 1);
     document.getElementById("react-leader-btn").disabled = !(state.threat >= 2 && state.hand >= 1);
+    document.getElementById("react-xdef-btn").disabled = !(state.threat >= 2 && state.hand >= 1);
 
     // Phase Tabs
     const phaseNames = [
