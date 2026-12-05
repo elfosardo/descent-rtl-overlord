@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Descent RTL — Signore Supremo IA</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Cinzel per titoli dark-fantasy e Inter per UI nitida -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome per icone -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            fantasy: ['Cinzel', 'serif'],
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            dungeon: {
+              bg: '#0d0b0e',
+              card: '#171319',
+              panel: '#211b24',
+              border: '#362c3b',
+              gold: '#d4af37',
+              goldLight: '#f3d36b',
+              crimson: '#991b1b',
+              crimsonBright: '#dc2626',
+              emerald: '#059669',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #0d0b0e;
+      background-image: radial-gradient(circle at 50% 0%, #241926 0%, #0d0b0e 65%);
+      color: #e5e0e8;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .fantasy-border {
+      border: 1px solid #362c3b;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(212, 175, 55, 0.12);
+    }
+    .gold-glow {
+      box-shadow: 0 0 15px rgba(212, 175, 55, 0.25);
+    }
+    .crimson-glow {
+      box-shadow: 0 0 15px rgba(220, 38, 38, 0.3);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0.5; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col pb-10">
+
+  <!-- Toast / Messaggi di Notifica -->
+  <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Modale di Conferma Personalizzato -->
+  <div id="confirm-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-dungeon-card fantasy-border rounded-xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center gap-3 text-dungeon-gold">
+        <i class="fa-solid fa-skull-crossbones text-xl"></i>
+        <h3 id="confirm-title" class="font-fantasy font-bold text-lg">Conferma Azione</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-gray-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-3 pt-2">
+        <button id="confirm-cancel" class="px-4 py-2.5 rounded-lg bg-dungeon-panel hover:bg-gray-800 text-gray-300 text-sm font-medium border border-dungeon-border transition">
+          Annulla
+        </button>
+        <button id="confirm-ok" class="px-4 py-2.5 rounded-lg bg-dungeon-crimson hover:bg-red-700 text-white text-sm font-semibold shadow transition">
+          Conferma
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER & BARRA RISORSE DEL DUNGEON -->
+  <header class="sticky top-0 z-40 bg-dungeon-bg/95 backdrop-blur-md border-b border-dungeon-border shadow-xl">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+      <!-- Titolo + Azioni Rapide -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-dungeon-panel border border-dungeon-gold/40 flex items-center justify-center text-dungeon-gold shadow">
+            <i class="fa-solid fa-dragon text-lg"></i>
+          </div>
+          <div>
+            <h1 class="font-fantasy font-bold text-base sm:text-xl text-dungeon-gold tracking-wide leading-tight">
+              DESCENT RTL <span class="text-xs font-sans font-semibold text-gray-400 bg-dungeon-panel px-2 py-0.5 rounded ml-1 border border-dungeon-border">IA v0.22</span>
+            </h1>
+            <p class="text-[11px] sm:text-xs text-gray-400">Assistente Turno Signore Supremo • Turno <span id="turn-counter" class="text-dungeon-goldLight font-bold">1</span></p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Indicatore Bilancio 49 Segnalini -->
+          <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-dungeon-panel/80 border border-dungeon-border text-[11px] text-gray-300" title="Equazione Segnalini Carta: Mano + Riserva + Scarti = 49">
+            <i class="fa-solid fa-scale-balanced text-dungeon-gold"></i>
+            <span>Totale Segnalini:</span>
+            <span id="token-equation-badge" class="font-bold text-dungeon-goldLight">3 + 46 + 0 = 49</span>
+          </div>
+
+          <!-- Toggle Genio del Male -->
+          <button onclick="toggleEvilGenius()" id="btn-evil-genius" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 bg-dungeon-panel text-gray-400 border-dungeon-border hover:text-gray-200" title="Attiva se l'Overlord possiede l'abilità Genio del Male (+3 segnalini in Rendita)">
+            <i class="fa-solid fa-brain text-purple-400"></i>
+            <span class="hidden sm:inline">Genio del Male:</span>
+            <span id="evil-genius-label">OFF (+2)</span>
+          </button>
+
+          <!-- Pulsante Annulla Mossa (Undo Stack fino a 30 passaggi) -->
+          <button onclick="undoAction()" id="btn-undo" disabled class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 bg-dungeon-panel text-gray-500 border-dungeon-border cursor-not-allowed" title="Torna indietro di una mossa (Scorciatoia: Ctrl+Z / Cmd+Z)">
+            <i class="fa-solid fa-rotate-left"></i>
+            <span>Annulla</span>
+            <span id="undo-count-badge" class="px-1.5 py-0.2 rounded bg-black/40 text-[10px] font-bold">0</span>
+          </button>
+
+          <!-- Reset Nuovo Livello -->
+          <button onclick="requestReset()" class="px-2.5 py-1.5 rounded-lg bg-dungeon-panel hover:bg-red-950/60 text-gray-300 hover:text-red-300 border border-dungeon-border text-xs font-medium transition flex items-center gap-1.5" title="Resetta risorse per un nuovo Dungeon">
+            <i class="fa-solid fa-rotate-right"></i>
+            <span class="hidden sm:inline">Reset</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- GRIGLIA RISORSE (6 Card Sincronizzate) -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        
+        <!-- 1. PUNTI CONQUISTA SIGNORE SUPREMO (SS) -->
+        <div id="card-conquest" class="bg-dungeon-card border border-dungeon-gold/50 rounded-xl p-2.5 flex flex-col justify-between transition-all">
+          <div class="flex items-center justify-between text-xs text-gray-400 mb-1">
+            <span class="font-semibold uppercase tracking-wider text-dungeon-goldLight flex items-center gap-1.5">
+              <i class="fa-solid fa-crown text-dungeon-gold"></i> Conquista SS
+            </span>
+            <button onclick="addConquest(3)" class="text-[10px] font-bold text-amber-200 hover:text-black bg-amber-900/60 hover:bg-dungeon-gold border border-dungeon-gold/60 px-1.5 py-0.5 rounded transition" title="Aggiungi +3 Punti Conquista SS">+3</button>
+          </div>
+          <div class="flex items-center justify-between gap-1 mt-1">
+            <button onclick="changeConquest(-1)" class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-dungeon-panel hover:bg-amber-950/50 active:scale-95 border border-dungeon-border text-lg font-bold text-gray-200 transition">-</button>
+            <span id="val-conquest" class="text-2xl sm:text-3xl font-extrabold text-dungeon-goldLight tabular-nums">0</span>
+            <button onclick="changeConquest(1)" class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-dungeon-panel hover:bg-amber-900/40 active:scale-95 border border-dungeon-border text-lg font-bold text-dungeon-gold transition">+</button>
+          </div>
+        </div>
+
+        <!-- 2. MINACCIA -->
+        <div class="bg-dungeon-card fantasy-border rounded-xl p-2.5 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs text-gray-400 mb-1">
+            <span class="font-semibold uppercase tracking-wider text-red-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-fire-flame-curved"></i> Minaccia
+            </span>
+            <button onclick="setThreat(0)" class="text-[10px] text-gray-500 hover:text-gray-300 underline">Azzera</button>
+          </div>
+          <div class="flex items-center justify-between gap-1 mt-1">
+            <button onclick="changeThreat(-1)" class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-dungeon-panel hover:bg-red-950/50 active:scale-95 border border-dungeon-border text-lg font-bold text-gray-200 transition">-</button>
+            <span id="val-threat" class="text-2xl sm:text-3xl font-extrabold text-white tabular-nums">0</span>
+            <button onclick="changeThreat(1)" class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-dungeon-panel hover:bg-red-900/40 active:scale-95 border border-dungeon-border text-lg font-bold text-red-400 transition">+</button>
+          </div>
+        </div>
+
+        <!-- 3. SEGNALINI IN MANO -->
+        <div id="card-hand" class="bg-dungeon-card fantasy-border rounded-xl p-2.5 flex flex-col justify-between transition-colors">
+          <div class="flex items-center justify-between text-xs text-gray-400 mb-1">
+            <span class="font-semibold uppercase tracking-wider text-dungeon-gold flex items-center gap-1.5">
+              <i class="fa-solid fa-hand-holding-magic"></i> Mano (<span id="hand-limit-badge">Max 8</span>)
+            </span>
+            <span id="hand-warning" class="hidden text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50 px-1.5 py-0.5 rounded animate-pulse">
+              ECCESSO!
+            </span>
+          </div>
+          <div class="flex items-center justify-between gap-1 mt-1">
+            <button onclick="spendFromHand(1)" class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-dungeon-panel hover:bg-amber-950/40 active:scale-95 border border-dungeon-border text-lg font-bold text-gray-200 transition" title="Spendi/Scarta 1 segnalino dalla Mano agli Scarti">-</button>
+            <span id="val-hand" class="text-2xl sm:text-3xl font-extrabold text-dungeon-goldLight tabular-nums">3</span>
+            <button onclick="drawFromPool(1)" class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-dungeon-panel hover:bg-amber-900/40 active:scale-95 border border-dungeon-border text-lg font-bold text-dungeon-gold transition" title="Pesca 1 Segnalino dalla Riserva">+</button>
+          </div>
+        </div>
+
+        <!-- 4. RISERVA GENERALE SEGNALINI -->
+        <div id="card-pool" class="bg-dungeon-card fantasy-border rounded-xl p-2.5 flex flex-col justify-between transition-colors">
+          <div class="flex items-center justify-between text-xs text-gray-400 mb-1">
+            <span class="font-semibold uppercase tracking-wider text-purple-300 flex items-center gap-1.5">
+              <i class="fa-solid fa-layer-group"></i> Riserva
+            </span>
+            <button onclick="refillPool()" id="btn-refill-pool" class="text-[10px] font-semibold text-purple-200 hover:text-white bg-purple-950/70 hover:bg-purple-800/70 border border-purple-600/60 px-1.5 py-0.5 rounded transition" title="Rimescola gli Scarti nella Riserva">
+              Rigenera
+            </button>
+          </div>
+          <div class="flex items-center justify-between gap-1 mt-1">
+            <button onclick="adjustPoolDirectly(-1)" class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-dungeon-panel hover:bg-purple-950/40 active:scale-95 border border-dungeon-border text-lg font-bold text-gray-200 transition" title="Rimuovi 1 segnalino dalla Riserva (va negli Scarti)">-</button>
+            <span id="val-pool" class="text-2xl sm:text-3xl font-extrabold text-purple-200 tabular-nums">46</span>
+            <button onclick="adjustPoolDirectly(1)" class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-dungeon-panel hover:bg-purple-900/40 active:scale-95 border border-dungeon-border text-lg font-bold text-purple-300 transition" title="Recupera 1 segnalino dagli Scarti alla Riserva">+</button>
+          </div>
+          <div id="pool-empty-alert" class="hidden mt-1.5 text-[10px] font-bold text-center bg-red-900/90 text-white py-1 px-1.5 rounded border border-red-500">
+            Vuota! +3 Conquista SS
+          </div>
+        </div>
+
+        <!-- 5. PILA SCARTI SEGNALINI -->
+        <div id="card-discard" class="bg-dungeon-card fantasy-border rounded-xl p-2.5 flex flex-col justify-between transition-colors">
+          <div class="flex items-center justify-between text-xs text-gray-400 mb-1">
+            <span class="font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+              <i class="fa-solid fa-trash-can-arrow-up text-slate-400"></i> Scarti
+            </span>
+            <span class="text-[10px] text-gray-500">49 - M - R</span>
+          </div>
+          <div class="flex items-center justify-between gap-1 mt-1">
+            <button onclick="adjustDiscardDirectly(-1)" class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-dungeon-panel hover:bg-slate-800 active:scale-95 border border-dungeon-border text-lg font-bold text-gray-200 transition" title="Sposta 1 segnalino dagli Scarti alla Riserva">-</button>
+            <span id="val-discard" class="text-2xl sm:text-3xl font-extrabold text-slate-200 tabular-nums">0</span>
+            <button onclick="adjustDiscardDirectly(1)" class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-dungeon-panel hover:bg-slate-800 active:scale-95 border border-dungeon-border text-lg font-bold text-slate-300 transition" title="Sposta 1 segnalino dalla Riserva agli Scarti">+</button>
+          </div>
+        </div>
+
+        <!-- 6. OCCHI DELL'OVERLORD -->
+        <div id="card-eyes" class="col-span-2 sm:col-span-1 bg-dungeon-card fantasy-border rounded-xl p-2.5 flex flex-col justify-between transition-all">
+          <div class="flex items-center justify-between text-xs text-gray-400 mb-1">
+            <span class="font-semibold uppercase tracking-wider flex items-center gap-1.5">
+              <i id="eyes-icon" class="fa-solid fa-eye"></i> Occhi
+            </span>
+            <span id="eyes-cost-note" class="text-[10px] font-semibold">Spawn Base</span>
+          </div>
+          <button onclick="toggleEyes()" id="btn-toggle-eyes" class="w-full h-9 sm:h-10 mt-1 rounded-lg font-fantasy font-bold text-sm tracking-wider uppercase transition flex items-center justify-center gap-2 border">
+            <span id="eyes-status-text">APERTI</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENUTO PRINCIPALE -->
+  <main class="max-w-7xl mx-auto w-full px-3 sm:px-6 pt-5 grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1">
+
+    <!-- COLONNA SINISTRA (7 col): FLUSSO TURNO OVERLORD STEP-BY-STEP -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+      
+      <!-- Barra Navigazione Fasi -->
+      <div class="bg-dungeon-card fantasy-border rounded-xl p-3 sm:p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="font-fantasy font-bold text-base sm:text-lg text-dungeon-gold flex items-center gap-2">
+            <i class="fa-solid fa-scroll"></i> Sequenza Turno Overlord
+          </h2>
+          <button onclick="nextPhase()" id="btn-next-phase" class="px-4 py-2 rounded-lg bg-gradient-to-r from-amber-600 to-dungeon-gold hover:from-amber-500 hover:to-dungeon-goldLight text-black font-bold text-xs sm:text-sm shadow-lg active:scale-95 transition flex items-center gap-2">
+            <span id="next-phase-label">Avanza Fase</span>
+            <i class="fa-solid fa-forward-step"></i>
+          </button>
+        </div>
+
+        <!-- Stepper Tab Cliccabili (Fasi 1-7) -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-1.5" id="phase-tabs">
+          <!-- Generati dinamicamente via JS -->
+        </div>
+      </div>
+
+      <!-- CONTENITORE FASE ATTIVA -->
+      <div id="phase-content" class="bg-dungeon-card fantasy-border rounded-xl p-4 sm:p-6 flex-1 flex flex-col justify-between">
+        <!-- Popolato da renderPhaseContent() -->
+      </div>
+
+    </section>
+
+    <!-- COLONNA DESTRA (5 col): REAZIONI TURNO EROI & PROMEMORIA RAPIDO -->
+    <aside class="lg:col-span-5 flex flex-col gap-4">
+      
+      <!-- PANNELLO REAZIONI NEL TURNO DEGLI EROI -->
+      <div class="bg-dungeon-card fantasy-border rounded-xl p-4 sm:p-5">
+        <div class="flex items-center justify-between border-b border-dungeon-border pb-3 mb-3">
+          <div>
+            <h2 class="font-fantasy font-bold text-base sm:text-lg text-red-400 flex items-center gap-2">
+              <i class="fa-solid fa-bolt"></i> Reazioni Turno Eroi
+            </h2>
+            <p class="text-xs text-gray-400 mt-0.5">L'IA reagisce alla 1ª occasione valida; se fallisce, si ferma fino al prossimo turno.</p>
+          </div>
+          <button onclick="resetReactionLock()" id="btn-unlock-reactions" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-900/50 hover:bg-amber-800/60 text-amber-200 border border-amber-600/50 text-xs font-semibold transition">
+            Sblocca
+          </button>
+        </div>
+
+        <!-- Banner Blocco Reazioni -->
+        <div id="reaction-locked-banner" class="hidden mb-3 p-3 rounded-lg bg-red-950/60 border border-red-700/60 text-xs text-red-200 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-lock text-red-400 text-base"></i>
+            <span><strong>Reazioni bloccate:</strong> una reazione è fallita o è già stata attivata in questo turno eroi.</span>
+          </div>
+          <button onclick="resetReactionLock()" class="underline font-bold text-white shrink-0">Reset</button>
+        </div>
+
+        <!-- Lista Trigger Reazione -->
+        <div class="space-y-2.5" id="reactions-list">
+          <!-- Generato dinamicamente in base alle risorse attuali -->
+        </div>
+      </div>
+
+      <!-- SCHEDA RAPIDA SPAREGGI E REGOLE D'ORO -->
+      <div class="bg-dungeon-card fantasy-border rounded-xl p-4 sm:p-5 space-y-3">
+        <h3 class="font-fantasy font-bold text-sm text-dungeon-gold uppercase tracking-wider flex items-center gap-2">
+          <i class="fa-solid fa-compass"></i> Promemoria Tattico Rapido
+        </h3>
+        <ul class="text-xs text-gray-300 space-y-2 leading-relaxed">
+          <li class="flex items-start gap-2">
+            <span class="text-dungeon-gold font-bold">•</span>
+            <span><strong>Bilancio 49 Segnalini:</strong> Riserva = <code>49 - Mano - Scarti</code>. Quando la Riserva arriva a 0, il <strong>Signore Supremo</strong> ottiene <strong>+3 Punti Conquista</strong> e gli Scarti tornano nella Riserva.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-dungeon-gold font-bold">•</span>
+            <span><strong>Ordine Attivazione Mostri:</strong> Capo (Leader) &gt; Mastro (Master) &gt; Normale.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-dungeon-gold font-bold">•</span>
+            <span><strong>Priorità Bersaglio Standard:</strong> 1. Meno PF attuali &rarr; 2. Meno Armatura &rarr; 3. Valore Conquista &rarr; 4. Più vicino &rarr; 5. Difendi Capo &rarr; 6. Difendi Obiettivi.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-dungeon-gold font-bold">•</span>
+            <span><strong>Abilità Speciali:</strong> <em>Ragnatela</em> sempre sul guerriero da mischia; <em>Comando</em> sul mostro con più dadi d'attacco.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-dungeon-gold font-bold">•</span>
+            <span><strong>Limite Carte Potere Attive:</strong> Max <strong>1</strong> (Rame) • Max <strong>2</strong> (Argento) • Max <strong>3</strong> (Oro).</span>
+          </li>
+        </ul>
+      </div>
+
+    </aside>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // STATO DELL'APPLICAZIONE, CRONOLOGIA UNDO E SALVATAGGIO (localStorage)
+    // Equazione invariante: handTokens + poolTokens + discardTokens === 49
+    // =========================================================================
+    const STORAGE_KEY = 'descent_rtl_overlord_v4';
+    const TOTAL_TOKENS = 49;
+    const MAX_UNDO_HISTORY = 30;
+
+    const DEFAULT_STATE = {
+      turn: 1,
+      conquestSS: 0,
+      threat: 0,
+      handTokens: 3,
+      poolTokens: 46, // 49 - 3 - 0 = 46
+      discardTokens: 0,
+      eyesOpen: true,
+      evilGenius: false,
+      currentPhase: 1, // 1..7
+      incomeCollectedThisTurn: false,
+      heroBelow50: false,
+      selectedCategory: 'brute', // brute, mage, hunter, giant
+      reactionsLocked: false,
+      lastConversionRoll: null,
+      conversionLog: [],
+      spawnBaseCost: 4
+    };
+
+    let state = loadState();
+    let undoStack = [];
+
+    function cloneStateSnapshot(s) {
+      return JSON.parse(JSON.stringify(s));
+    }
+
+    function pushUndo(actionLabel = 'Modifica') {
+      const snapshot = cloneStateSnapshot(state);
+      undoStack.push({
+        label: actionLabel,
+        data: snapshot
+      });
+      if (undoStack.length > MAX_UNDO_HISTORY) {
+        undoStack.shift();
+      }
+    }
+
+    function undoAction() {
+      if (undoStack.length === 0) {
+        showToast('Nessuna mossa precedente da annullare.', 'info');
+        return;
+      }
+      const previous = undoStack.pop();
+      state = normalizeTokenInvariant(previous.data);
+      updateAll();
+      showToast(`<strong>Mossa annullata:</strong> ${previous.label} (rimaste ${undoStack.length} nello storico).`, 'info');
+    }
+
+    // Scorciatoia da tastiera Ctrl+Z / Cmd+Z per Annulla Mossa
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea') return;
+        e.preventDefault();
+        undoAction();
+      }
+    });
+
+    function normalizeTokenInvariant(s) {
+      s.handTokens = Math.max(0, Math.min(TOTAL_TOKENS, Number(s.handTokens) || 0));
+      s.discardTokens = Math.max(0, Math.min(TOTAL_TOKENS - s.handTokens, Number(s.discardTokens) || 0));
+      s.poolTokens = TOTAL_TOKENS - s.handTokens - s.discardTokens;
+      s.currentPhase = Math.max(1, Math.min(7, Number(s.currentPhase) || 1));
+      s.spawnBaseCost = Math.max(0, Number(s.spawnBaseCost) || 0);
+      return s;
+    }
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          return normalizeTokenInvariant({ ...DEFAULT_STATE, ...JSON.parse(saved) });
+        }
+      } catch (e) {
+        console.error('Errore caricamento stato:', e);
+      }
+      return normalizeTokenInvariant({ ...DEFAULT_STATE });
+    }
+
+    function saveState() {
+      try {
+        normalizeTokenInvariant(state);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Errore salvataggio stato:', e);
+      }
+    }
+
+    // =========================================================================
+    // SISTEMA NOTIFICHE TOAST E MODALE DI CONFERMA
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      
+      const styles = {
+        info: 'bg-dungeon-panel border-dungeon-gold/60 text-gray-100',
+        success: 'bg-emerald-950/95 border-emerald-500 text-emerald-100',
+        warning: 'bg-amber-950/95 border-amber-500 text-amber-100',
+        danger: 'bg-red-950/95 border-red-500 text-red-100'
+      };
+      const icons = {
+        info: 'fa-circle-info text-dungeon-gold',
+        success: 'fa-circle-check text-emerald-400',
+        warning: 'fa-triangle-exclamation text-amber-400',
+        danger: 'fa-skull text-red-400'
+      };
+
+      toast.className = `pointer-events-auto p-3 rounded-xl border shadow-2xl flex items-start gap-2.5 text-xs sm:text-sm animate-pop ${styles[type] || styles.info}`;
+      toast.innerHTML = `
+        <i class="fa-solid ${icons[type] || icons.info} mt-0.5 text-base"></i>
+        <div class="flex-1 leading-snug">${message}</div>
+      `;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3800);
+    }
+
+    let confirmCallback = null;
+    function showConfirm(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onConfirm;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    document.getElementById('confirm-cancel').addEventListener('click', () => {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    });
+
+    document.getElementById('confirm-ok').addEventListener('click', () => {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      if (confirmCallback) confirmCallback();
+      confirmCallback = null;
+    });
+
+    // =========================================================================
+    // GESTIONE RISORSE E FLUSSI SINCRONIZZATI DEI 49 SEGNALINI
+    // =========================================================================
+    function changeConquest(delta) {
+      const nextVal = Math.max(0, (Number(state.conquestSS) || 0) + delta);
+      if (nextVal === state.conquestSS) return;
+      pushUndo(`Conquista SS ${delta > 0 ? '+' + delta : delta}`);
+      state.conquestSS = nextVal;
+      updateAll();
+    }
+
+    function addConquest(amount) {
+      if (amount === 0) return;
+      pushUndo(`Conquista SS +${amount}`);
+      state.conquestSS = Math.max(0, (Number(state.conquestSS) || 0) + amount);
+      const card = document.getElementById('card-conquest');
+      if (card) {
+        card.classList.add('gold-glow');
+        setTimeout(() => card.classList.remove('gold-glow'), 1200);
+      }
+      updateAll();
+    }
+
+    function changeThreat(delta) {
+      const nextVal = Math.max(0, state.threat + delta);
+      if (nextVal === state.threat) return;
+      pushUndo(`Minaccia ${delta > 0 ? '+' + delta : delta}`);
+      state.threat = nextVal;
+      updateAll();
+    }
+
+    function setThreat(val) {
+      const nextVal = Math.max(0, val);
+      if (nextVal === state.threat) return;
+      pushUndo(`Azzera Minaccia (da ${state.threat})`);
+      state.threat = nextVal;
+      updateAll();
+    }
+
+    function spendFromHand(count = 1, skipUndo = false) {
+      const actual = Math.min(count, state.handTokens);
+      if (actual <= 0) {
+        showToast('Nessun segnalino in Mano da scartare.', 'warning');
+        return 0;
+      }
+      if (!skipUndo) {
+        pushUndo(`Scarta ${actual} segnalino dalla Mano`);
+      }
+      state.handTokens -= actual;
+      state.discardTokens += actual;
+      normalizeTokenInvariant(state);
+      if (!skipUndo) updateAll();
+      return actual;
+    }
+
+    function drawFromPool(count = 1, skipUndo = false) {
+      if (state.poolTokens <= 0) {
+        showToast('La Riserva è vuota! Premi <strong>Rigenera</strong> per rimescolare gli Scarti nella Riserva.', 'warning');
+        return 0;
+      }
+      if (!skipUndo) {
+        pushUndo(`Pesca ${Math.min(count, state.poolTokens)} segnalino dalla Riserva`);
+      }
+
+      let drawn = 0;
+      let triggeredConquest = false;
+
+      for (let i = 0; i < count; i++) {
+        if (state.poolTokens > 0) {
+          state.poolTokens--;
+          state.handTokens++;
+          drawn++;
+          if (state.poolTokens === 0) {
+            triggeredConquest = true;
+          }
+        }
+      }
+
+      normalizeTokenInvariant(state);
+
+      if (triggeredConquest) {
+        state.conquestSS = (Number(state.conquestSS) || 0) + 3;
+        showToast(
+          `<strong>Riserva Esaurita! +3 Punti Conquista al Signore Supremo!</strong> (Totale SS: <strong>${state.conquestSS}</strong>). Premi <strong>Rigenera</strong> per rimescolare gli Scarti nella Riserva.`,
+          'warning'
+        );
+      } else if (drawn < count) {
+        showToast('La Riserva è vuota! Premi <strong>Rigenera</strong> per rimescolare gli Scarti nella Riserva.', 'warning');
+      }
+
+      if (!skipUndo) updateAll();
+      return drawn;
+    }
+
+    function refillPool() {
+      if (state.discardTokens <= 0) {
+        showToast('Non ci sono segnalini nella Pila Scarti da rimescolare nella Riserva.', 'info');
+        return;
+      }
+      pushUndo(`Rigenera Riserva (+${state.discardTokens} segnalini)`);
+      const recycled = state.discardTokens;
+      const wasEmpty = state.poolTokens === 0;
+      state.poolTokens += recycled;
+      state.discardTokens = 0;
+      normalizeTokenInvariant(state);
+
+      if (wasEmpty) {
+        showToast(
+          `Riserva rigenerata (+${recycled} segnalini dagli Scarti &rarr; <strong>${state.poolTokens}</strong> in Riserva). I <strong>+3 Punti Conquista SS</strong> sono già stati accreditati!`,
+          'success'
+        );
+      } else {
+        showToast(
+          `Riserva rigenerata: <strong>${recycled}</strong> segnalini scartati tornano in Riserva (Totale Riserva: <strong>${state.poolTokens}</strong>).`,
+          'success'
+        );
+      }
+      updateAll();
+    }
+
+    function adjustPoolDirectly(delta) {
+      if (delta < 0) {
+        if (state.poolTokens <= 0) return;
+        pushUndo('Rimuovi 1 segnalino dalla Riserva');
+        state.poolTokens--;
+        state.discardTokens++;
+        normalizeTokenInvariant(state);
+        if (state.poolTokens === 0) {
+          state.conquestSS = (Number(state.conquestSS) || 0) + 3;
+          showToast(`<strong>Riserva a 0! +3 Punti Conquista al Signore Supremo!</strong> (Totale SS: <strong>${state.conquestSS}</strong>). Premi Rigenera per recuperare gli Scarti.`, 'warning');
+        }
+      } else {
+        if (state.discardTokens <= 0) {
+          showToast('Nessun segnalino negli Scarti da riportare nella Riserva.', 'info');
+          return;
+        }
+        pushUndo('Ripristina 1 segnalino dagli Scarti alla Riserva');
+        state.discardTokens--;
+        state.poolTokens++;
+        normalizeTokenInvariant(state);
+      }
+      updateAll();
+    }
+
+    function adjustDiscardDirectly(delta) {
+      if (delta > 0) {
+        if (state.poolTokens <= 0) {
+          showToast('La Riserva è già a 0 (i restanti segnalini sono in Mano o negli Scarti).', 'warning');
+          return;
+        }
+        pushUndo('Sposta 1 segnalino agli Scarti');
+        state.poolTokens--;
+        state.discardTokens++;
+        normalizeTokenInvariant(state);
+        if (state.poolTokens === 0) {
+          state.conquestSS = (Number(state.conquestSS) || 0) + 3;
+          showToast(`<strong>Riserva a 0! +3 Punti Conquista al Signore Supremo!</strong> (Totale SS: <strong>${state.conquestSS}</strong>). Premi Rigenera per recuperare gli Scarti.`, 'warning');
+        }
+      } else {
+        if (state.discardTokens <= 0) return;
+        pushUndo('Recupera 1 segnalino dagli Scarti');
+        state.discardTokens--;
+        state.poolTokens++;
+        normalizeTokenInvariant(state);
+      }
+      updateAll();
+    }
+
+    function toggleEyes() {
+      pushUndo(`Occhi Overlord → ${!state.eyesOpen ? 'APERTI' : 'CHIUSI'}`);
+      state.eyesOpen = !state.eyesOpen;
+      showToast(
+        state.eyesOpen 
+          ? 'Occhi dell\'Overlord impostati su <strong>APERTI</strong> (nessun sovrapprezzo Spawn).' 
+          : 'Occhi dell\'Overlord impostati su <strong>CHIUSI</strong> (+15 Minaccia al costo Spawn).',
+        state.eyesOpen ? 'success' : 'warning'
+      );
+      updateAll();
+    }
+
+    function toggleEvilGenius() {
+      pushUndo(`Genio del Male → ${!state.evilGenius ? 'ON' : 'OFF'}`);
+      state.evilGenius = !state.evilGenius;
+      showToast(
+        state.evilGenius 
+          ? '<strong>Genio del Male ATTIVO:</strong> +3 Segnalini Carta nella Fase Rendita.' 
+          : '<strong>Genio del Male DISATTIVO:</strong> +2 Segnalini Carta nella Fase Rendita.',
+        'info'
+      );
+      updateAll();
+    }
+
+    function requestReset() {
+      showConfirm(
+        'Reset Nuovo Livello / Dungeon',
+        'Vuoi resettare il Dungeon allo stato iniziale? (Potrai comunque annullare il reset con il tasto Annulla)',
+        () => {
+          pushUndo('Reset Dungeon');
+          state = normalizeTokenInvariant({ ...DEFAULT_STATE });
+          saveState();
+          updateAll();
+          showToast('Dungeon resettato: Conquista SS 0, 3 in Mano, 46 in Riserva, 0 Scarti, Occhi APERTI.', 'success');
+        }
+      );
+    }
+
+    // =========================================================================
+    // NAVIGAZIONE FASI DEL TURNO OVERLORD (1..7)
+    // =========================================================================
+    const PHASES = [
+      { id: 1, short: '1. Pulizia', title: 'Fase 1: Manutenzione & Inizio Turno', icon: 'fa-broom' },
+      { id: 2, short: '2. Rendita', title: 'Fase 2: Rendita (Income)', icon: 'fa-coins' },
+      { id: 3, short: '3. Eccesso', title: 'Fase 3: Conversione Eccesso (>8)', icon: 'fa-dice-d6' },
+      { id: 4, short: '4. Eventi', title: 'Fase 4: Verifica Eventi (Event Check)', icon: 'fa-bolt' },
+      { id: 5, short: '5. Spawn', title: 'Fase 5: Verifica Evocazione (Spawn)', icon: 'fa-dungeon' },
+      { id: 6, short: '6. Potere', title: 'Fase 6: Potere & Seduzione Oscura', icon: 'fa-hat-wizard' },
+      { id: 7, short: '7. Mostri', title: 'Fase 7: Attivazione & Tattica Mostri', icon: 'fa-dragon' }
+    ];
+
+    function setPhase(phaseId) {
+      const target = Math.max(1, Math.min(PHASES.length, phaseId));
+      if (target === state.currentPhase) return;
+      pushUndo(`Vai a Fase ${target}`);
+      state.currentPhase = target;
+      updateAll();
+    }
+
+    function nextPhase() {
+      if (state.currentPhase < PHASES.length) {
+        pushUndo(`Avanza a Fase ${state.currentPhase + 1}`);
+        state.currentPhase++;
+        updateAll();
+      } else {
+        pushUndo(`Fine Turno ${state.turn} → Turno ${state.turn + 1}`);
+        state.turn++;
+        state.currentPhase = 1;
+        state.incomeCollectedThisTurn = false;
+        state.reactionsLocked = false;
+        state.conversionLog = [];
+        state.lastConversionRoll = null;
+        showToast(`<strong>Turno ${state.turn}</strong> iniziato! Reazioni Turno Eroi sbloccate.`, 'info');
+        updateAll();
+      }
+    }
+
+    // =========================================================================
+    // AZIONI SPECIFICHE DELLE FASI
+    // =========================================================================
+    function collectIncome() {
+      if (state.incomeCollectedThisTurn) {
+        showToast('Rendita già incassata in questo turno.', 'warning');
+        return;
+      }
+      const tokensToDraw = state.evilGenius ? 3 : 2;
+      pushUndo(`Incassa Rendita (+4 Minaccia, +${tokensToDraw} Segn.)`);
+      state.threat += 4;
+      const drawn = drawFromPool(tokensToDraw, true);
+      state.incomeCollectedThisTurn = true;
+      showToast(`Rendita incassata: <strong>+4 Minaccia</strong> e <strong>+${drawn} Segnalini Carta</strong>!`, 'success');
+      updateAll();
+    }
+
+    function rollConversionDie() {
+      if (state.handTokens <= 1) {
+        showToast('Non puoi scartare l\'ultimo Segnalino Carta rimasto in mano!', 'danger');
+        return;
+      }
+      const roll = Math.floor(Math.random() * 6) + 1;
+      let deckName = '';
+      let deckColor = '';
+      if (roll === 1) {
+        deckName = 'POTERE (Power)';
+        deckColor = 'text-purple-300';
+      } else if (roll === 2) {
+        deckName = 'TRAPPOLA (Trap)';
+        deckColor = 'text-amber-300';
+      } else if (roll === 3 || roll === 4) {
+        deckName = 'EVOCAZIONE (Spawn)';
+        deckColor = 'text-red-400';
+      } else {
+        deckName = 'EVENTO (Event)';
+        deckColor = 'text-sky-300';
+      }
+
+      pushUndo(`Conversione Eccesso (1d6 = ${roll})`);
+      spendFromHand(1, true);
+      state.lastConversionRoll = { roll, deckName, deckColor };
+      state.conversionLog.unshift(`Dado: ${roll} → Scarta 1 carta ${deckName} e incassa il suo costo in Minaccia.`);
+      if (state.conversionLog.length > 5) state.conversionLog.pop();
+      updateAll();
+    }
+
+    function addConvertedThreat(amount) {
+      if (amount <= 0) return;
+      pushUndo(`Minaccia da Conversione (+${amount})`);
+      state.threat += amount;
+      showToast(`<strong>+${amount} Minaccia</strong> aggiunta dalla carta scartata!`, 'success');
+      updateAll();
+    }
+
+    function adjustSpawnBaseCost(delta) {
+      const nextCost = Math.max(0, (Number(state.spawnBaseCost) || 0) + delta);
+      if (nextCost === state.spawnBaseCost) return;
+      pushUndo(`Costo base Spawn → ${nextCost}`);
+      state.spawnBaseCost = nextCost;
+      updateAll();
+    }
+
+    function executeSpawn() {
+      const penalty = state.eyesOpen ? 0 : 15;
+      const totalCost = (Number(state.spawnBaseCost) || 0) + penalty;
+
+      if (state.handTokens < 1) {
+        showToast('Serve almeno <strong>1 Segnalino Carta</strong> in mano per completare l\'Evocazione!', 'danger');
+        return;
+      }
+      if (state.threat < totalCost) {
+        showToast(`Minaccia insufficiente! Servono <strong>${totalCost}</strong> punti Minaccia (Base ${state.spawnBaseCost} + Malus Occhi ${penalty}).`, 'danger');
+        return;
+      }
+
+      pushUndo(`Risolvi Spawn (-${totalCost} Minaccia, Occhi Chiusi)`);
+      state.threat -= totalCost;
+      spendFromHand(1, true);
+      state.eyesOpen = false;
+      showToast(
+        `<strong>Evocazione Risolta!</strong> Pagati <strong>${totalCost} Minaccia</strong> e <strong>1 Segnalino</strong>. Gli Occhi dell'Overlord ora sono <strong>CHIUSI</strong>!`,
+        'success'
+      );
+      updateAll();
+    }
+
+    function playEventCard(cost = 0) {
+      if (state.handTokens < 1) {
+        showToast('Serve almeno 1 Segnalino Carta in mano!', 'danger');
+        return;
+      }
+      if (state.threat < cost) {
+        showToast(`Minaccia insufficiente (servono ${cost}).`, 'danger');
+        return;
+      }
+      pushUndo(`Risolvi Evento (-${cost} Minaccia)`);
+      state.threat -= cost;
+      spendFromHand(1, true);
+      showToast(`Carta Evento risolta (-${cost} Minaccia, -1 Segnalino).`, 'success');
+      updateAll();
+    }
+
+    function playPowerCard(cost = 0) {
+      if (state.handTokens < 1) {
+        showToast('Serve almeno 1 Segnalino Carta in mano!', 'danger');
+        return;
+      }
+      if (state.threat < cost) {
+        showToast(`Minaccia insufficiente (servono ${cost}).`, 'danger');
+        return;
+      }
+      pushUndo(`Attiva Carta Potere (-${cost} Minaccia)`);
+      state.threat -= cost;
+      spendFromHand(1, true);
+      showToast(`Carta Potere attivata (-${cost} Minaccia, -1 Segnalino).`, 'success');
+      updateAll();
+    }
+
+    function toggleHeroBelow50() {
+      pushUndo(`Eroe PF < 50% → ${!state.heroBelow50 ? 'SÌ' : 'NO'}`);
+      state.heroBelow50 = !state.heroBelow50;
+      updateAll();
+    }
+
+    function setMonsterCategory(cat) {
+      if (state.selectedCategory === cat) return;
+      pushUndo(`Categoria Mostro → ${cat.toUpperCase()}`);
+      state.selectedCategory = cat;
+      updateAll();
+    }
+
+    // =========================================================================
+    // REAZIONI NEL TURNO DEGLI EROI
+    // =========================================================================
+    function triggerReaction(type) {
+      if (state.reactionsLocked) {
+        showToast('Le reazioni sono bloccate per questo turno eroi.', 'warning');
+        return;
+      }
+      if (state.handTokens < 1) {
+        pushUndo('Blocco Reazioni (0 Segnalini)');
+        showToast('Nessun Segnalino Carta disponibile: reazioni bloccate fino al prossimo turno.', 'danger');
+        state.reactionsLocked = true;
+        updateAll();
+        return;
+      }
+
+      pushUndo(`Reazione Turno Eroi (${type})`);
+      spendFromHand(1, true);
+      state.reactionsLocked = true;
+      const labels = {
+        door: 'Pesca una carta <strong>TRAPPOLA</strong>! Se valida, paga la Minaccia e risolvila (altrimenti rimescola).',
+        move: 'Pesca una carta <strong>TRAPPOLA</strong> (movimento Eroe ferito)! Se valida, paga la Minaccia e risolvila.',
+        leader: 'Pesca un <strong>EVENTO COMBATTIMENTO</strong> a difesa del Capo! Se valido, paga e risolvi.',
+        xroll: 'Pesca un <strong>EVENTO COMBATTIMENTO</strong> (Eroe PF &lt; 50% / "X")! Se valido, paga e risolvi.'
+      };
+      showToast(`${labels[type] || 'Reazione attivata!'} (1 Segnalino scartato; ulteriori reazioni bloccate).`, 'warning');
+      updateAll();
+    }
+
+    function resetReactionLock() {
+      if (!state.reactionsLocked) return;
+      pushUndo('Sblocca Reazioni Turno Eroi');
+      state.reactionsLocked = false;
+      showToast('Reazioni Turno Eroi nuovamente disponibili.', 'info');
+      updateAll();
+    }
+
+    // =========================================================================
+    // RENDERING DELL'INTERFACCIA (TOP BAR, TAB FASI, CONTENUTO FASE, REAZIONI)
+    // =========================================================================
+    function renderTopBar() {
+      const turnEl = document.getElementById('turn-counter');
+      if (turnEl) turnEl.textContent = state.turn;
+
+      // Aggiornamento pulsante Annulla Mossa (Undo)
+      const btnUndo = document.getElementById('btn-undo');
+      const undoBadge = document.getElementById('undo-count-badge');
+      if (btnUndo && undoBadge) {
+        const count = undoStack.length;
+        undoBadge.textContent = count;
+        if (count > 0) {
+          btnUndo.disabled = false;
+          btnUndo.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 bg-amber-950/60 hover:bg-amber-900/80 text-amber-200 border-amber-500/70 active:scale-95';
+          btnUndo.title = `Annulla: ${undoStack[count - 1].label} (Ctrl+Z / Cmd+Z)`;
+        } else {
+          btnUndo.disabled = true;
+          btnUndo.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 bg-dungeon-panel text-gray-500 border-dungeon-border cursor-not-allowed';
+          btnUndo.title = 'Nessuna mossa precedente da annullare';
+        }
+      }
+
+      const eqBadge = document.getElementById('token-equation-badge');
+      if (eqBadge) {
+        eqBadge.textContent = `${state.handTokens} + ${state.poolTokens} + ${state.discardTokens} = ${state.handTokens + state.poolTokens + state.discardTokens}`;
+      }
+
+      const btnEG = document.getElementById('btn-evil-genius');
+      const labelEG = document.getElementById('evil-genius-label');
+      if (btnEG && labelEG) {
+        if (state.evilGenius) {
+          btnEG.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 bg-purple-950/70 text-purple-200 border-purple-500/70';
+          labelEG.textContent = 'ON (+3)';
+        } else {
+          btnEG.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 bg-dungeon-panel text-gray-400 border-dungeon-border hover:text-gray-200';
+          labelEG.textContent = 'OFF (+2)';
+        }
+      }
+
+      document.getElementById('val-conquest').textContent = state.conquestSS;
+      document.getElementById('val-threat').textContent = state.threat;
+      document.getElementById('val-hand').textContent = state.handTokens;
+      document.getElementById('val-pool').textContent = state.poolTokens;
+      document.getElementById('val-discard').textContent = state.discardTokens;
+
+      // Avviso eccesso mano > 8
+      const handWarn = document.getElementById('hand-warning');
+      const cardHand = document.getElementById('card-hand');
+      if (state.handTokens > 8) {
+        handWarn.classList.remove('hidden');
+        cardHand.classList.add('border-amber-500');
+      } else {
+        handWarn.classList.add('hidden');
+        cardHand.classList.remove('border-amber-500');
+      }
+
+      // Avviso riserva esaurita
+      const poolAlert = document.getElementById('pool-empty-alert');
+      if (state.poolTokens === 0) {
+        poolAlert.classList.remove('hidden');
+      } else {
+        poolAlert.classList.add('hidden');
+      }
+
+      // Stato Occhi dell'Overlord
+      const btnEyes = document.getElementById('btn-toggle-eyes');
+      const eyesText = document.getElementById('eyes-status-text');
+      const eyesIcon = document.getElementById('eyes-icon');
+      const eyesNote = document.getElementById('eyes-cost-note');
+      const cardEyes = document.getElementById('card-eyes');
+
+      if (state.eyesOpen) {
+        btnEyes.className = 'w-full h-9 sm:h-10 mt-1 rounded-lg font-fantasy font-bold text-sm tracking-wider uppercase transition flex items-center justify-center gap-2 border bg-emerald-950/80 hover:bg-emerald-900/80 text-emerald-300 border-emerald-500/70';
+        eyesText.textContent = 'APERTI';
+        eyesIcon.className = 'fa-solid fa-eye text-emerald-400';
+        eyesNote.textContent = 'Spawn Base';
+        eyesNote.className = 'text-[10px] font-semibold text-emerald-400';
+        cardEyes.classList.remove('crimson-glow');
+      } else {
+        btnEyes.className = 'w-full h-9 sm:h-10 mt-1 rounded-lg font-fantasy font-bold text-sm tracking-wider uppercase transition flex items-center justify-center gap-2 border bg-red-950/90 hover:bg-red-900/90 text-red-200 border-red-500/80';
+        eyesText.textContent = 'CHIUSI';
+        eyesIcon.className = 'fa-solid fa-eye-slash text-red-400';
+        eyesNote.textContent = '+15 Minaccia';
+        eyesNote.className = 'text-[10px] font-bold text-red-400';
+        cardEyes.classList.add('crimson-glow');
+      }
+    }
+
+    function renderPhaseTabs() {
+      const container = document.getElementById('phase-tabs');
+      if (!container) return;
+
+      container.innerHTML = PHASES.map(p => {
+        const isActive = p.id === state.currentPhase;
+        const isDone = p.id < state.currentPhase;
+        let cls = 'px-2 py-2 rounded-lg text-[11px] sm:text-xs font-semibold border transition flex items-center justify-center gap-1.5 text-center ';
+        if (isActive) {
+          cls += 'bg-dungeon-gold text-black border-dungeon-goldLight shadow font-bold';
+        } else if (isDone) {
+          cls += 'bg-emerald-950/40 text-emerald-300 border-emerald-700/50 hover:bg-emerald-900/50';
+        } else {
+          cls += 'bg-dungeon-panel text-gray-400 border-dungeon-border hover:text-gray-200 hover:bg-gray-800/70';
+        }
+        return `
+          <button onclick="setPhase(${p.id})" class="${cls}">
+            <i class="fa-solid ${p.icon} text-[10px]"></i>
+            <span class="truncate">${p.short}</span>
+          </button>
+        `;
+      }).join('');
+
+      const nextLabel = document.getElementById('next-phase-label');
+      if (nextLabel) {
+        if (state.currentPhase < PHASES.length) {
+          nextLabel.textContent = `Vai a Fase ${state.currentPhase + 1}`;
+        } else {
+          nextLabel.textContent = `Concludi Turno (Turno ${state.turn + 1})`;
+        }
+      }
+    }
+
+    function renderPhaseContent() {
+      const container = document.getElementById('phase-content');
+      if (!container) return;
+
+      const phase = PHASES.find(p => p.id === state.currentPhase) || PHASES[0];
+      let bodyHtml = '';
+
+      if (phase.id === 1) {
+        // FASE 1: MANUTENZIONE & INIZIO TURNO
+        bodyHtml = `
+          <div class="space-y-4">
+            <div class="p-3.5 rounded-xl bg-dungeon-panel border border-dungeon-border space-y-2.5">
+              <div class="flex items-center gap-2 text-dungeon-gold font-bold text-sm">
+                <i class="fa-solid fa-rotate"></i> 1. Ripristino & Pulizia Tabellone
+              </div>
+              <ul class="text-xs sm:text-sm text-gray-300 space-y-2 pl-4 list-disc">
+                <li><strong>Ripristina Carte/Abilità:</strong> Rinfresca eventuali carte Potere o abilità speciali esaurite nel turno precedente.</li>
+                <li><strong>Stati Alterati sui Mostri:</strong> Controlla i segnalini <em>Bruciare</em>, <em>Veleno</em>, <em>Stordimento</em> o <em>Ragnatela</em> (ricorda che la maggior parte si risolve all'inizio dell'attivazione del singolo mostro).</li>
+                <li><strong>Finestra "All'inizio del turno":</strong> Risolvi eventuali carte o effetti speciali del dungeon con questa tempistica prima della Rendita.</li>
+              </ul>
+            </div>
+            <div class="p-3 rounded-xl bg-amber-950/30 border border-amber-600/40 text-xs text-amber-200 flex items-center gap-2.5">
+              <i class="fa-solid fa-circle-info text-amber-400 text-base"></i>
+              <span>Gli Eroi possono dichiarare un'interruzione con ordine <strong>Stare in Guardia</strong> prima che tu incassi la Rendita.</span>
+            </div>
+          </div>
+        `;
+      } else if (phase.id === 2) {
+        // FASE 2: RENDITA
+        const drawCount = state.evilGenius ? 3 : 2;
+        bodyHtml = `
+          <div class="space-y-4">
+            <div class="p-4 rounded-xl bg-dungeon-panel border border-dungeon-border space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 class="font-bold text-sm sm:text-base text-dungeon-goldLight">Rendita Automatica del Turno</h4>
+                  <p class="text-xs text-gray-400">Guadagna <strong>+4 Minaccia</strong> e pesca <strong>+${drawCount} Segnalini Carta</strong> dalla Riserva Generale.</p>
+                </div>
+                <button onclick="collectIncome()" ${state.incomeCollectedThisTurn ? 'disabled' : ''} class="px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow transition flex items-center gap-2 ${
+                  state.incomeCollectedThisTurn
+                    ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-600/50 cursor-default'
+                    : 'bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-black active:scale-95'
+                }">
+                  <i class="fa-solid ${state.incomeCollectedThisTurn ? 'fa-check' : 'fa-coins'}"></i>
+                  <span>${state.incomeCollectedThisTurn ? 'Rendita Incassata' : `Incassa (+4 Minaccia, +${drawCount} Segn.)`}</span>
+                </button>
+              </div>
+              <div class="text-xs text-gray-300 bg-black/30 p-3 rounded-lg border border-dungeon-border">
+                <strong>Regola Esaurimento Riserva:</strong> Se prelevi l'ultimo segnalino dalla Riserva Generale (portandola a 0), l'app assegna automaticamente <strong>+3 Punti Conquista SS</strong>. Premi poi <em>Rigenera</em> in alto per rimescolare gli Scarti nella Riserva.
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (phase.id === 3) {
+        // FASE 3: CONVERSIONE ECCESSO (>8)
+        const excess = Math.max(0, state.handTokens - 8);
+        bodyHtml = `
+          <div class="space-y-4">
+            <div class="p-4 rounded-xl border ${excess > 0 ? 'bg-amber-950/35 border-amber-500/70' : 'bg-dungeon-panel border-dungeon-border'} space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 class="font-bold text-sm sm:text-base ${excess > 0 ? 'text-amber-300' : 'text-gray-200'}">
+                    ${excess > 0 ? `Eccesso Rilevato: scarta ${excess} segnalin${excess === 1 ? 'o' : 'i'}!` : 'Mano entro il limite (≤ 8 Segnalini)'}
+                  </h4>
+                  <p class="text-xs text-gray-400">Scarta l'eccedenza fino a 8 (mai l'ultimo segnalino!). Tira 1d6 per determinare quale mazzo scartare e guadagna Minaccia pari al costo della carta.</p>
+                </div>
+                <button onclick="rollConversionDie()" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-black font-bold text-xs sm:text-sm shadow active:scale-95 transition flex items-center gap-2">
+                  <i class="fa-solid fa-dice-d6 text-base"></i>
+                  <span>Scarta 1 &amp; Tira 1d6</span>
+                </button>
+              </div>
+
+              ${state.lastConversionRoll ? `
+                <div class="p-3 rounded-lg bg-black/50 border border-dungeon-gold/50 flex flex-wrap items-center justify-between gap-3 animate-pop">
+                  <div>
+                    <div class="text-xs text-gray-400">Risultato Dado: <strong class="text-white text-sm">${state.lastConversionRoll.roll}</strong></div>
+                    <div class="text-sm font-bold ${state.lastConversionRoll.deckColor}">Scarta 1 carta dal mazzo ${state.lastConversionRoll.deckName}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs text-gray-400 mr-1">Costo carta &rarr; +Minaccia:</span>
+                    ${[1, 2, 3, 4, 5, 6].map(n => `
+                      <button onclick="addConvertedThreat(${n})" class="w-8 h-8 rounded-lg bg-dungeon-panel hover:bg-red-900/60 border border-dungeon-border text-xs font-bold text-red-300 transition">+${n}</button>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-center">
+                <div class="p-2 rounded bg-black/30 border border-dungeon-border"><strong class="text-purple-300">1:</strong> Potere</div>
+                <div class="p-2 rounded bg-black/30 border border-dungeon-border"><strong class="text-amber-300">2:</strong> Trappola</div>
+                <div class="p-2 rounded bg-black/30 border border-dungeon-border"><strong class="text-red-400">3–4:</strong> Evocazione</div>
+                <div class="p-2 rounded bg-black/30 border border-dungeon-border"><strong class="text-sky-300">5–6:</strong> Evento</div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (phase.id === 4) {
+        // FASE 4: VERIFICA EVENTI (EVENT CHECK)
+        const canEvent = state.handTokens >= 1 && state.threat >= 2;
+        bodyHtml = `
+          <div class="space-y-4">
+            <div class="p-4 rounded-xl border ${canEvent ? 'bg-sky-950/30 border-sky-500/60' : 'bg-dungeon-panel border-dungeon-border'} space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-sm text-sky-300">Controllo Carte Evento di Inizio/Metà Turno</span>
+                <span class="px-2 py-0.5 rounded text-xs font-bold ${canEvent ? 'bg-sky-900/80 text-sky-200 border border-sky-500' : 'bg-gray-800 text-gray-400'}">
+                  ${canEvent ? 'RISORSE PRONTE' : 'RISORSE INSUFFICIENTI'}
+                </span>
+              </div>
+              <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
+                Se l'Overlord ha almeno <strong>&ge; 1 Segnalino Carta</strong> e Minaccia sufficiente (es. <strong>Minaccia &ge; 6</strong> o effetto scenario): pesca dal mazzo <strong>EVENTO</strong>. Se la carta è giocabile nel turno dell'Overlord e pagabile, risolvi l'effetto e scarta 1 Segnalino; altrimenti rimescola nel mazzo.
+              </p>
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <span class="text-xs text-gray-400">Risolvi Evento (paga Minaccia + 1 Segn.):</span>
+                ${[2, 3, 4, 5, 6].map(c => `
+                  <button onclick="playEventCard(${c})" class="px-2.5 py-1.5 rounded-lg bg-dungeon-panel hover:bg-sky-900/60 border border-dungeon-border text-xs font-bold text-sky-300 transition">
+                    -${c} Minaccia
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (phase.id === 5) {
+        // FASE 5: VERIFICA EVOCAZIONE (SPAWN CHECK)
+        const condEyes = state.eyesOpen;
+        const condHighThreat = state.threat >= 20;
+        const condMidThreat = state.threat >= 13 && state.handTokens >= 4;
+        const hasToken = state.handTokens >= 1;
+        const spawnTriggered = hasToken && (condEyes || condHighThreat || condMidThreat);
+
+        const eyesPenalty = state.eyesOpen ? 0 : 15;
+        const totalSpawnCost = state.spawnBaseCost + eyesPenalty;
+        const canAffordSpawn = hasToken && state.threat >= totalSpawnCost;
+
+        bodyHtml = `
+          <div class="space-y-4">
+            <!-- Stato Innesco Spawn -->
+            <div class="p-4 rounded-xl border ${spawnTriggered ? 'bg-red-950/35 border-red-500/70' : 'bg-dungeon-panel border-dungeon-border'} space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-sm sm:text-base ${spawnTriggered ? 'text-red-300' : 'text-gray-300'}">
+                    Condizione Verifica Evocazione:
+                  </span>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${
+                    spawnTriggered
+                      ? 'bg-red-600 text-white animate-pulse'
+                      : 'bg-gray-800 text-gray-400 border border-gray-700'
+                  }">
+                    ${spawnTriggered ? 'INNESCO ATTIVO!' : 'NON ATTIVO'}
+                  </span>
+                </div>
+                <span class="text-xs font-semibold ${state.eyesOpen ? 'text-emerald-400' : 'text-red-400'}">
+                  Occhi: ${state.eyesOpen ? 'APERTI (+0)' : 'CHIUSI (+15 Minaccia)'}
+                </span>
+              </div>
+
+              <!-- Checklist Condizioni -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                <div class="p-2 rounded-lg border ${condEyes ? 'bg-emerald-950/50 border-emerald-500/60 text-emerald-200' : 'bg-black/30 border-dungeon-border text-gray-400'}">
+                  <i class="fa-solid ${condEyes ? 'fa-check-circle text-emerald-400' : 'fa-circle-xmark text-gray-600'} mr-1"></i>
+                  Occhi <strong>APERTI</strong>
+                </div>
+                <div class="p-2 rounded-lg border ${condHighThreat ? 'bg-emerald-950/50 border-emerald-500/60 text-emerald-200' : 'bg-black/30 border-dungeon-border text-gray-400'}">
+                  <i class="fa-solid ${condHighThreat ? 'fa-check-circle text-emerald-400' : 'fa-circle-xmark text-gray-600'} mr-1"></i>
+                  Minaccia &ge; 20 (${state.threat})
+                </div>
+                <div class="p-2 rounded-lg border ${condMidThreat ? 'bg-emerald-950/50 border-emerald-500/60 text-emerald-200' : 'bg-black/30 border-dungeon-border text-gray-400'}">
+                  <i class="fa-solid ${condMidThreat ? 'fa-check-circle text-emerald-400' : 'fa-circle-xmark text-gray-600'} mr-1"></i>
+                  Min. &ge; 13 &amp; &ge; 4 Segn.
+                </div>
+              </div>
+
+              <!-- Calcolatore Costo Carta Evocazione Pescata -->
+              <div class="p-3.5 rounded-xl bg-black/45 border border-dungeon-border space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-bold text-dungeon-goldLight">Costo Carta Evocazione Pescata:</div>
+                    <div class="text-[11px] text-gray-400">Imposta il costo stampato sulla carta; il malus +15 viene sommato se gli Occhi sono CHIUSI.</div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button onclick="adjustSpawnBaseCost(-1)" class="w-8 h-8 rounded-lg bg-dungeon-panel hover:bg-gray-800 border border-dungeon-border font-bold">-</button>
+                    <span class="text-base font-extrabold text-white w-8 text-center tabular-nums">${state.spawnBaseCost}</span>
+                    <button onclick="adjustSpawnBaseCost(1)" class="w-8 h-8 rounded-lg bg-dungeon-panel hover:bg-gray-800 border border-dungeon-border font-bold">+</button>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-dungeon-border/70">
+                  <div class="text-xs">
+                    Totale da pagare: <strong class="text-base text-red-400">${totalSpawnCost} Minaccia</strong> + <strong>1 Segnalino</strong>
+                    ${!state.eyesOpen ? '<span class="text-amber-300 font-semibold ml-1">(include +15 Occhi Chiusi)</span>' : ''}
+                  </div>
+                  <button onclick="executeSpawn()" class="px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow transition flex items-center gap-2 ${
+                    canAffordSpawn
+                      ? 'bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white active:scale-95'
+                      : 'bg-gray-800 text-gray-500 border border-gray-700 cursor-not-allowed'
+                  }">
+                    <i class="fa-solid fa-skull"></i>
+                    <span>Risolvi Spawn &amp; Chiudi Occhi</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="text-xs text-gray-300 bg-black/30 p-3 rounded-lg border border-dungeon-border">
+                <strong>Priorità Posizionamento Evocazione:</strong> 1. <em>Attacco Immediato</em> (dove possono attaccare subito) &rarr; 2. <em>Pressione Uccisione</em> (più vicino all'Eroe più debole) &rarr; 3. <em>Blocco</em> (Rune, Glyph o passaggi). Se la carta non è valida/pagabile, rimescola nel mazzo.
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (phase.id === 6) {
+        // FASE 6: POTERE & SEDUZIONE OSCURA
+        const powerTriggered = (state.threat >= 16 && state.handTokens >= 1) || (state.threat >= 10 && state.handTokens >= 4);
+        const darkCharmCond = (state.threat >= 8 && state.handTokens >= 1) || (state.threat >= 2 && state.handTokens >= 4);
+        const darkCharmReady = state.heroBelow50 && darkCharmCond;
+
+        bodyHtml = `
+          <div class="space-y-4">
+            <!-- Verifica Carta Potere -->
+            <div class="p-4 rounded-xl border ${powerTriggered ? 'bg-purple-950/35 border-purple-500/70' : 'bg-dungeon-panel border-dungeon-border'} space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-xs sm:text-sm text-purple-300">1. Verifica Carta Potere (se limite campagna non raggiunto)</span>
+                <span class="px-2 py-0.5 rounded text-xs font-bold ${powerTriggered ? 'bg-purple-600 text-white' : 'bg-gray-800 text-gray-400'}">
+                  ${powerTriggered ? 'PESCA POTERE!' : 'NON ATTIVO'}
+                </span>
+              </div>
+              <p class="text-xs text-gray-300">
+                Innesco: <strong>(Minaccia &ge; 16 E &ge; 1 Segn.)</strong> oppure <strong>(Minaccia &ge; 10 E &ge; 4 Segn.)</strong>. Pesca dal mazzo <strong>POTERE</strong>; se valida e pagabile, giocala e scarta 1 Segnalino.
+              </p>
+              <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                <span class="text-xs text-gray-400 mr-1">Attiva Potere:</span>
+                ${[2, 3, 4, 5, 6].map(c => `
+                  <button onclick="playPowerCard(${c})" class="px-2.5 py-1 rounded-lg bg-black/40 hover:bg-purple-900/60 border border-dungeon-border text-xs font-bold text-purple-300 transition">
+                    -${c} Minaccia
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Verifica Seduzione Oscura (Dark Charm) -->
+            <div class="p-4 rounded-xl border ${darkCharmReady ? 'bg-red-950/35 border-red-500/70' : 'bg-dungeon-panel border-dungeon-border'} space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-xs sm:text-sm text-red-300">2. Verifica Seduzione Oscura</span>
+                <button onclick="toggleHeroBelow50()" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
+                  state.heroBelow50
+                    ? 'bg-red-600 text-white border-red-400'
+                    : 'bg-black/40 text-gray-400 border-dungeon-border hover:text-gray-200'
+                }">
+                  Eroe PF &lt; 50%: ${state.heroBelow50 ? 'SÌ' : 'NO'}
+                </button>
+              </div>
+              <p class="text-xs text-gray-300">
+                Se un Eroe ha <strong>PF &lt; 50%</strong> e hai <strong>(Minaccia &ge; 8 e &ge; 1 Segn.)</strong> oppure <strong>(Minaccia &ge; 2 e &ge; 4 Segn.)</strong>: pesca dal mazzo <strong>Evento / Trappola</strong> e gioca <em>Seduzione Oscura</em> se rivelata!
+              </p>
+            </div>
+          </div>
+        `;
+      } else if (phase.id === 7) {
+        // FASE 7: ATTIVAZIONE & TATTICA MOSTRI
+        const tactics = {
+          brute: {
+            title: 'Bruti & Aggressori da Mischia (Uominibestia, Ogre, Troll)',
+            target: 'Ingaggia l\'Eroe più debole/vicino. Se ha BRANCO (Pack), muovi adiacente a un Eroe già ingaggiato.',
+            attack: 'Usa sempre Colpire (Bash), Presa o Ispirare al primo attacco utile per massimizzare il danno.',
+            split: 'Se l\'Eroe viene eliminato e restano PM: avanza verso l\'Eroe successivo o blocca un passaggio. Altrimenti resta in mischia.'
+          },
+          mage: {
+            title: 'Maghi & Supporto (Stregoni, Sacerdoti Oscuri, Naghe)',
+            target: 'Ignora i Guerrieri in prima linea: punta a Curatori/Incantatori o Eroi con meno Armatura in Linea di Vista.',
+            attack: 'Usa Ragnatela sul Guerriero da mischia più vicino; usa Comando sull\'alleato con più dadi d\'attacco.',
+            split: 'Tattica Kiting: dopo l\'attacco, usa i PM residui per disingaggiare e tornare a massima distanza LoS (entro 3 spazi dagli alleati se ha Comando).'
+          },
+          hunter: {
+            title: 'Cacciatori a Distanza & Volanti (Scheletri, Manticore, Ali Taglienti)',
+            target: 'Colpisci l\'Eroe con meno PF/Armatura raggiungibile senza subire contrattacchi.',
+            attack: 'Con Attacco Veloce, il 1° attacco segue la priorità standard e il 2° punta all\'Eroe con meno Armatura.',
+            split: 'Tattica Hit & Run: usa i PM residui per uscire dalla portata di carica degli Eroi, spezzare la LoS dietro muri/porte o coprirti dietro i Bruti.'
+          },
+          giant: {
+            title: 'Creature Giganti & Guardiani (Draghi, Demoni, Golem)',
+            target: 'Presidia colli di bottiglia, Glifi/Rune e proteggi il Mostro Capo.',
+            attack: 'Con Soffio, Spazzata o Esplosione posiziona l\'area per includere il maggior numero assoluto di Eroi.',
+            split: 'Sbarramento & Rientro: dopo l\'attacco, riallinea la basetta per sigillare fisicamente il passaggio ed esporre gli Eroi all\'Aura.'
+          }
+        };
+        const curTactic = tactics[state.selectedCategory] || tactics.brute;
+
+        bodyHtml = `
+          <div class="space-y-4">
+            <!-- Selettore Categoria Mostro -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button onclick="setMonsterCategory('brute')" class="p-2.5 rounded-xl border text-xs font-bold transition ${state.selectedCategory === 'brute' ? 'bg-red-950/80 border-red-500 text-red-200' : 'bg-dungeon-panel border-dungeon-border text-gray-400 hover:text-gray-200'}">
+                <i class="fa-solid fa-axe-battle mr-1"></i> Bruto
+              </button>
+              <button onclick="setMonsterCategory('mage')" class="p-2.5 rounded-xl border text-xs font-bold transition ${state.selectedCategory === 'mage' ? 'bg-purple-950/80 border-purple-500 text-purple-200' : 'bg-dungeon-panel border-dungeon-border text-gray-400 hover:text-gray-200'}">
+                <i class="fa-solid fa-wand-sparkles mr-1"></i> Mago
+              </button>
+              <button onclick="setMonsterCategory('hunter')" class="p-2.5 rounded-xl border text-xs font-bold transition ${state.selectedCategory === 'hunter' ? 'bg-emerald-950/80 border-emerald-500 text-emerald-200' : 'bg-dungeon-panel border-dungeon-border text-gray-400 hover:text-gray-200'}">
+                <i class="fa-solid fa-bow-arrow mr-1"></i> Cacciatore
+              </button>
+              <button onclick="setMonsterCategory('giant')" class="p-2.5 rounded-xl border text-xs font-bold transition ${state.selectedCategory === 'giant' ? 'bg-amber-950/80 border-amber-500 text-amber-200' : 'bg-dungeon-panel border-dungeon-border text-gray-400 hover:text-gray-200'}">
+                <i class="fa-solid fa-shield-halved mr-1"></i> Guardiano
+              </button>
+            </div>
+
+            <!-- Scheda Comportamento + Movimento Spezzato -->
+            <div class="p-4 rounded-xl bg-dungeon-panel border border-dungeon-border space-y-2.5">
+              <h4 class="font-bold text-sm text-dungeon-goldLight">${curTactic.title}</h4>
+              <div class="text-xs text-gray-300 space-y-2">
+                <p><strong class="text-white">1. Bersaglio &amp; Avvicinamento:</strong> ${curTactic.target}</p>
+                <p><strong class="text-white">2. Attacco &amp; Abilità:</strong> ${curTactic.attack}</p>
+                <p><strong class="text-amber-300">3. Movimento Spezzato (PM residui):</strong> ${curTactic.split}</p>
+              </div>
+            </div>
+
+            <!-- Controllo Rapido Risultato "X" / Attacco Eroe < 50% PF -->
+            <div class="p-3.5 rounded-xl bg-red-950/30 border border-red-700/50 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs text-red-200">
+                <strong>Attacco contro Eroe PF &lt; 50% o risultato "X":</strong><br/>
+                Se Minaccia &ge; 2 e &ge; 1 Segnalino, pesca <strong>1 Evento Combattimento</strong>!
+              </div>
+              <button onclick="triggerReaction('xroll')" class="px-3 py-2 rounded-lg bg-red-700 hover:bg-red-600 text-white text-xs font-bold shadow transition">
+                Pesca Evento Combattimento
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center gap-2.5 border-b border-dungeon-border pb-3">
+            <div class="w-9 h-9 rounded-lg bg-dungeon-panel border border-dungeon-gold/40 flex items-center justify-center text-dungeon-gold">
+              <i class="fa-solid ${phase.icon}"></i>
+            </div>
+            <div>
+              <h3 class="font-fantasy font-bold text-base sm:text-lg text-white">${phase.title}</h3>
+              <p class="text-[11px] text-gray-400">Passo ${phase.id} di ${PHASES.length} del Turno del Signore Supremo</p>
+            </div>
+          </div>
+          ${bodyHtml}
+        </div>
+      `;
+    }
+
+    function renderReactions() {
+      const container = document.getElementById('reactions-list');
+      const lockBanner = document.getElementById('reaction-locked-banner');
+      const unlockBtn = document.getElementById('btn-unlock-reactions');
+      if (!container) return;
+
+      if (state.reactionsLocked) {
+        lockBanner.classList.remove('hidden');
+        unlockBtn.classList.remove('hidden');
+      } else {
+        lockBanner.classList.add('hidden');
+        unlockBtn.classList.add('hidden');
+      }
+
+      const triggers = [
+        {
+          id: 'door',
+          title: 'Apre Porta / Scrigno / Ricerca',
+          req: 'Minaccia ≥ 4 e ≥ 1 Segnalino',
+          deck: 'Pesca TRAPPOLA',
+          ready: !state.reactionsLocked && state.threat >= 4 && state.handTokens >= 1
+        },
+        {
+          id: 'move',
+          title: 'Movimento Eroe con PF < 50%',
+          req: 'Minaccia ≥ 2 e ≥ 1 Segnalino',
+          deck: 'Pesca TRAPPOLA',
+          ready: !state.reactionsLocked && state.threat >= 2 && state.handTokens >= 1
+        },
+        {
+          id: 'leader',
+          title: 'Eroe attacca il Capo / Luogotenente',
+          req: 'Minaccia ≥ 2 e ≥ 1 Segnalino',
+          deck: 'Pesca EVENTO COMBAT',
+          ready: !state.reactionsLocked && state.threat >= 2 && state.handTokens >= 1
+        },
+        {
+          id: 'xroll',
+          title: 'Risultato "X" (con Eroe PF < 50%)',
+          req: 'Minaccia ≥ 2 e ≥ 1 Segnalino',
+          deck: 'Pesca EVENTO COMBAT',
+          ready: !state.reactionsLocked && state.threat >= 2 && state.handTokens >= 1
+        }
+      ];
+
+      container.innerHTML = triggers.map(t => `
+        <div class="p-3 rounded-xl border transition flex items-center justify-between gap-2 ${
+          t.ready
+            ? 'bg-dungeon-panel border-red-500/50 hover:border-red-400'
+            : 'bg-black/30 border-dungeon-border opacity-60'
+        }">
+          <div>
+            <div class="text-xs font-bold text-gray-100">${t.title}</div>
+            <div class="text-[11px] text-gray-400">${t.req} &rarr; <span class="text-amber-300 font-semibold">${t.deck}</span></div>
+          </div>
+          <button onclick="triggerReaction('${t.id}')" ${t.ready ? '' : 'disabled'} class="px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 transition ${
+            t.ready
+              ? 'bg-red-700 hover:bg-red-600 text-white shadow active:scale-95'
+              : 'bg-gray-800 text-gray-500 cursor-not-allowed'
+          }">
+            Attiva
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function updateAll() {
+      saveState();
+      renderTopBar();
+      renderPhaseTabs();
+      renderPhaseContent();
+      renderReactions();
+    }
+
+    // Avvio iniziale al caricamento pagina
+    window.addEventListener('DOMContentLoaded', () => {
+      updateAll();
+    });
+  </script>
+</body>
+</html>
