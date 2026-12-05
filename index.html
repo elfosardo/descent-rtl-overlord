@@ -13,6 +13,10 @@
     <h1>Descent RTL — Signore Supremo</h1>
     <span>Turno <strong id="turn-display">1</strong></span>
   </div>
+  <div class="mode-switcher" role="tablist" aria-label="Modalità Applicazione">
+    <button id="mode-dungeon-btn" class="mode-tab active" role="tab" aria-selected="true">Dungeon Overlord</button>
+    <button id="mode-campaign-btn" class="mode-tab" role="tab" aria-selected="false">Terrinoth Campaign Map</button>
+  </div>
   <div class="header-actions">
     <button id="undo-btn" disabled title="Nessuna mossa da annullare">
       ↩ Annulla (<span id="undo-count">0</span>)
@@ -24,7 +28,7 @@
   </div>
 </header>
 
-<div class="container">
+<div id="dungeon-view" class="container">
   <div class="left-col">
     <div class="card">
       <div class="card-title">
@@ -174,6 +178,8 @@
     </div>
   </div>
 </div>
+
+<div id="campaign-view" class="container is-hidden"></div>
 
 <footer>
   Basato sulle regole non ufficiali <em>Automated Overlord v0.22</em> di <strong>vonpaul</strong>.

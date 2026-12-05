@@ -253,3 +253,146 @@ footer {
   color: var(--text-muted);
   border-top: 1px solid var(--border);
 }
+
+.is-hidden { display: none !important; }
+
+.mode-switcher {
+  display: inline-flex;
+  background: var(--bg-dark);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 4px;
+}
+
+.mode-tab {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  border-radius: 6px;
+}
+
+.mode-tab:hover:not(:disabled) {
+  background: var(--bg-panel);
+  border-color: transparent;
+  color: var(--text-main);
+}
+
+.mode-tab.active {
+  background: var(--accent-gold);
+  border-color: var(--accent-gold);
+  color: #121418;
+  font-weight: 700;
+}
+
+.terrinoth-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 8px;
+}
+
+.map-city-node {
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.map-city-node:hover {
+  opacity: 0.92;
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.74rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+}
+
+.city-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.city-jump-link {
+  color: var(--accent-gold);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.city-jump-link:hover {
+  text-decoration: underline;
+}
+
+.lt-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+
+.week-steps-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.week-step-card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.week-step-card.active-step {
+  border-color: var(--accent-gold);
+}
+
+.week-step-card h4 {
+  font-size: 0.95rem;
+  color: var(--accent-gold);
+  margin-bottom: 6px;
+}
+
+.priority-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.priority-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: #16191f;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 0.85rem;
+}

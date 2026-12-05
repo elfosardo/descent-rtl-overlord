@@ -36,6 +36,34 @@ import {
   nextPhase,
   selectMonsterType
 } from "./actions.js";
+import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js";
+
+let activeMode = "dungeon";
+
+export function setAppMode(mode) {
+  activeMode = mode === "campaign" ? "campaign" : "dungeon";
+  const dungeonView = document.getElementById("dungeon-view");
+  const campaignView = document.getElementById("campaign-view");
+  const dungeonBtn = document.getElementById("mode-dungeon-btn");
+  const campaignBtn = document.getElementById("mode-campaign-btn");
+
+  const isCampaign = activeMode === "campaign";
+  if (dungeonView) dungeonView.classList.toggle("is-hidden", isCampaign);
+  if (campaignView) campaignView.classList.toggle("is-hidden", !isCampaign);
+
+  if (dungeonBtn) {
+    dungeonBtn.classList.toggle("active", !isCampaign);
+    dungeonBtn.setAttribute("aria-selected", String(!isCampaign));
+  }
+  if (campaignBtn) {
+    campaignBtn.classList.toggle("active", isCampaign);
+    campaignBtn.setAttribute("aria-selected", String(isCampaign));
+  }
+
+  if (isCampaign) {
+    renderCampaignUI();
+  }
+}
 
 function renderPhaseBody(state) {
   const container = document.getElementById("phase-content");
@@ -254,9 +282,12 @@ export function render() {
 
   renderPhaseBody(state);
   renderLogs(state);
+  renderCampaignUI();
 }
 
 function bindEvents() {
+  document.getElementById("mode-dungeon-btn").addEventListener("click", () => setAppMode("dungeon"));
+  document.getElementById("mode-campaign-btn").addEventListener("click", () => setAppMode("campaign"));
   document.getElementById("undo-btn").addEventListener("click", undoLastAction);
   document.getElementById("export-btn").addEventListener("click", exportState);
   document.getElementById("import-btn").addEventListener("click", () => {
@@ -342,6 +373,8 @@ function bindEvents() {
 function init() {
   subscribe(render);
   bindEvents();
+  initCampaignUI();
+  setAppMode("dungeon");
   render();
 }
 

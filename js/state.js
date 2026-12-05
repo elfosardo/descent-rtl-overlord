@@ -1,11 +1,67 @@
 import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js";
+import { DEFAULT_CAMPAIGN_STATE, DEFAULT_CITIES, getCampaignLevel } from "./campaign-data.js";
+
+function cloneDefaultCampaign() {
+  return JSON.parse(JSON.stringify(DEFAULT_CAMPAIGN_STATE));
+}
 
 function cloneDefaultState() {
-  return JSON.parse(JSON.stringify(DEFAULT_STATE));
+  const base = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  base.campaign = cloneDefaultCampaign();
+  return base;
 }
 
 function normalizePhase(phase) {
   return !phase || phase < 1 || phase > 7 ? 1 : phase;
+}
+
+function mergeCampaign(rawCampaign) {
+  const defaults = cloneDefaultCampaign();
+  if (!rawCampaign || typeof rawCampaign !== "object") {
+    return defaults;
+  }
+
+  const mergedCities = {};
+  const rawCities = rawCampaign.cities && typeof rawCampaign.cities === "object" ? rawCampaign.cities : {};
+  Object.keys(DEFAULT_CITIES).forEach((cityName) => {
+    const cityDefault = DEFAULT_CITIES[cityName];
+    const rawCity = rawCities[cityName] && typeof rawCities[cityName] === "object" ? rawCities[cityName] : {};
+    mergedCities[cityName] = {
+      defense: typeof rawCity.defense === "number" ? rawCity.defense : cityDefault.defense,
+      siege: Math.max(0, Number(rawCity.siege) || 0),
+      razed: Boolean(rawCity.razed)
+    };
+  });
+
+  const combinedXP = Math.max(0, Number(rawCampaign.combinedXP) || 0);
+  const lieutenants = Array.isArray(rawCampaign.lieutenants)
+    ? rawCampaign.lieutenants
+      .filter((lt) => lt && typeof lt === "object" && lt.location && mergedCities[lt.location])
+      .map((lt) => ({
+        name: String(lt.name || "Luogotenente"),
+        location: lt.location,
+        besieging: Boolean(lt.besieging)
+      }))
+    : [];
+
+  return {
+    gameWeek: Math.max(1, Number(rawCampaign.gameWeek) || 1),
+    combinedXP,
+    campaignLevel: getCampaignLevel(combinedXP),
+    partyLocation: mergedCities[rawCampaign.partyLocation] ? rawCampaign.partyLocation : defaults.partyLocation,
+    overlordKeep: mergedCities[rawCampaign.overlordKeep] ? rawCampaign.overlordKeep : defaults.overlordKeep,
+    overlordXP: Math.max(0, Number(rawCampaign.overlordXP) || 0),
+    lieutenants,
+    cities: mergedCities
+  };
+}
+
+function mergeLoadedState(parsed) {
+  const merged = { ...cloneDefaultState(), ...parsed };
+  merged.phase = normalizePhase(merged.phase);
+  merged.campaign = mergeCampaign(parsed && parsed.campaign);
+  if (!Array.isArray(merged.logs)) merged.logs = [];
+  return merged;
 }
 
 let state = loadState();
@@ -35,9 +91,7 @@ export function loadState() {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        const merged = { ...cloneDefaultState(), ...parsed };
-        merged.phase = normalizePhase(merged.phase);
-        return merged;
+        return mergeLoadedState(parsed);
       }
     }
   } catch (err) {
@@ -114,8 +168,7 @@ export function importStateFromText(jsonText) {
     throw new Error("Formato non valido");
   }
   pushUndoState("Importa salvataggio JSON");
-  state = { ...cloneDefaultState(), ...parsed };
-  state.phase = normalizePhase(state.phase);
+  state = mergeLoadedState(parsed);
   addLog("Salvataggio importato correttamente da file JSON.", false);
   saveState();
   return state;
