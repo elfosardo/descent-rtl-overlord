@@ -11,8 +11,8 @@ import {
   getCityConnections,
   findNextStepTowardNearestUnrazed,
   rollBlackPowerDie
-} from "./campaign-data.js?v=3";
-import { getState, saveState, pushUndoState, addLog } from "./state.js?v=3";
+} from "./campaign-data.js?v=4";
+import { getState, saveState, pushUndoState, addLog } from "./state.js?v=4";
 
 let selectedCity = "Tamalir";
 let activeWeekStep = 1;
@@ -641,9 +641,9 @@ export function initCampaignUI() {
     } else if (action === "toggle-razed") {
       toggleCityRazed(actionBtn.dataset.city);
     } else if (action === "cxp-dec") {
-      adjustCombinedXP(-10);
+      adjustCombinedXP(-1);
     } else if (action === "cxp-inc") {
-      adjustCombinedXP(10);
+      adjustCombinedXP(1);
     } else if (action === "cxp-add") {
       adjustCombinedXP(parseInt(actionBtn.dataset.amount, 10) || 0);
     } else if (action === "oxp-dec") {
