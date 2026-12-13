@@ -1,5 +1,11 @@
-import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js?v=5";
-import { DEFAULT_CAMPAIGN_STATE, DEFAULT_CITIES, getCampaignLevel } from "./campaign-data.js?v=5";
+import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js?v=7";
+import {
+  DEFAULT_CAMPAIGN_STATE,
+  DEFAULT_CITIES,
+  DUNGEON_NAMES,
+  createDefaultDungeons,
+  getCampaignLevel
+} from "./campaign-data.js?v=7";
 
 function cloneDefaultCampaign() {
   return JSON.parse(JSON.stringify(DEFAULT_CAMPAIGN_STATE));
@@ -34,10 +40,24 @@ function mergeCampaign(rawCampaign) {
     };
   });
 
+  const mergedDungeons = createDefaultDungeons();
+  const rawDungeons = rawCampaign.dungeons && typeof rawCampaign.dungeons === "object" ? rawCampaign.dungeons : {};
+  const validStatuses = new Set(["unexplored", "active", "cleared"]);
+  const validTiers = new Set(["Copper", "Silver", "Gold"]);
+  DUNGEON_NAMES.forEach((name) => {
+    const rawDungeon = rawDungeons[name] && typeof rawDungeons[name] === "object" ? rawDungeons[name] : {};
+    mergedDungeons[name] = {
+      status: validStatuses.has(rawDungeon.status) ? rawDungeon.status : "unexplored",
+      tier: validTiers.has(rawDungeon.tier) ? rawDungeon.tier : null
+    };
+  });
+
+  const isValidLocation = (loc) => Boolean(loc && (mergedCities[loc] || mergedDungeons[loc]));
+
   const combinedXP = Math.max(0, Number(rawCampaign.combinedXP) || 0);
   const lieutenants = Array.isArray(rawCampaign.lieutenants)
     ? rawCampaign.lieutenants
-      .filter((lt) => lt && typeof lt === "object" && lt.location && mergedCities[lt.location])
+      .filter((lt) => lt && typeof lt === "object" && isValidLocation(lt.location))
       .map((lt) => ({
         name: String(lt.name || "Luogotenente"),
         location: lt.location,
@@ -49,11 +69,12 @@ function mergeCampaign(rawCampaign) {
     gameWeek: Math.max(1, Number(rawCampaign.gameWeek) || 1),
     combinedXP,
     campaignLevel: getCampaignLevel(combinedXP),
-    partyLocation: mergedCities[rawCampaign.partyLocation] ? rawCampaign.partyLocation : defaults.partyLocation,
+    partyLocation: isValidLocation(rawCampaign.partyLocation) ? rawCampaign.partyLocation : defaults.partyLocation,
     overlordKeep: mergedCities[rawCampaign.overlordKeep] ? rawCampaign.overlordKeep : defaults.overlordKeep,
     overlordXP: Math.max(0, Number(rawCampaign.overlordXP) || 0),
     lieutenants,
-    cities: mergedCities
+    cities: mergedCities,
+    dungeons: mergedDungeons
   };
 }
 

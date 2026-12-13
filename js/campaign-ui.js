@@ -1,43 +1,52 @@
 import {
-  CAMPAIGN_LEVELS,
   CITY_NAMES,
   CITY_COORDS,
+  CITY_SPECIALS,
+  DUNGEON_DEFINITIONS,
+  DUNGEON_NAMES,
   TERRINOTH_TRAILS,
   TRAIL_STYLES,
   LIEUTENANT_NAMES,
   OVERLORD_UPGRADE_PRIORITIES,
+  getLocationCoords,
+  isCityLocation,
   getCampaignLevel,
   getCampaignLevelInfo,
   getCityConnections,
   findNextStepTowardNearestUnrazed,
   rollBlackPowerDie
-} from "./campaign-data.js?v=5";
-import { getState, saveState, pushUndoState, addLog } from "./state.js?v=5";
+} from "./campaign-data.js?v=7";
+import { getState, saveState, pushUndoState, addLog } from "./state.js?v=7";
 
-let selectedCity = "Tamalir";
+let selectedLocation = "Tamalir";
 let activeWeekStep = 1;
 let lastDieRoll = null;
 let lastStepMessage = "";
 
 export function getSelectedCity() {
-  return selectedCity;
+  return selectedLocation;
 }
 
-export function setSelectedCity(cityName) {
-  if (CITY_COORDS[cityName]) {
-    selectedCity = cityName;
+export function setSelectedLocation(locationName) {
+  if (getLocationCoords(locationName)) {
+    selectedLocation = locationName;
     renderCampaignUI();
   }
 }
 
-export function moveHeroParty(cityName) {
+export function setSelectedCity(cityName) {
+  setSelectedLocation(cityName);
+}
+
+export function moveHeroParty(locationName) {
   const state = getState();
-  if (!state.campaign.cities[cityName]) return;
-  if (state.campaign.partyLocation === cityName) return;
-  pushUndoState("Sposta Eroi a " + cityName);
-  state.campaign.partyLocation = cityName;
-  selectedCity = cityName;
-  addLog("Gruppo Eroi spostato a " + cityName + ".", false);
+  const c = state.campaign;
+  if (!c.cities[locationName] && !c.dungeons[locationName]) return;
+  if (c.partyLocation === locationName) return;
+  pushUndoState("Sposta Eroi a " + locationName);
+  c.partyLocation = locationName;
+  selectedLocation = locationName;
+  addLog("Gruppo Eroi spostato a " + locationName + ".", false);
   saveState();
 }
 
@@ -119,6 +128,32 @@ export function toggleCityRazed(cityName) {
     });
   }
   addLog(cityName + (city.razed ? " marcata come RASA AL SUOLO." : " ripristinata (non più rasa)."), false);
+  saveState();
+}
+
+export function setDungeonStatus(dungeonName, status) {
+  const state = getState();
+  const d = state.campaign.dungeons[dungeonName];
+  if (!d || !["unexplored", "active", "cleared"].includes(status)) return;
+  if (d.status === status) return;
+  const labels = { unexplored: "Inesplorato", active: "Attivo (Rumor)", cleared: "Completato" };
+  pushUndoState("Dungeon " + dungeonName + " → " + labels[status]);
+  d.status = status;
+  if (status === "active" && !d.tier) {
+    d.tier = state.campaign.campaignLevel === "Final Battle" ? "Gold" : state.campaign.campaignLevel;
+  }
+  addLog("Dungeon " + dungeonName + " impostato su: " + labels[status] + ".", false);
+  saveState();
+}
+
+export function setDungeonTier(dungeonName, tier) {
+  const state = getState();
+  const d = state.campaign.dungeons[dungeonName];
+  const nextTier = tier === "none" ? null : tier;
+  if (!d || (nextTier !== null && !["Copper", "Silver", "Gold"].includes(nextTier))) return;
+  if (d.tier === nextTier) return;
+  pushUndoState("Livello Dungeon " + dungeonName);
+  d.tier = nextTier;
   saveState();
 }
 
@@ -274,10 +309,8 @@ export function runWeekStep3MoveLieutenants() {
 
   const events = [];
   if (c.lieutenants.length === 0) {
-    const usedNames = new Set();
-    const name = LIEUTENANT_NAMES.find((n) => !usedNames.has(n)) || "Luogotenente 1";
-    const lt = { name, location: c.overlordKeep, besieging: false };
-    c.lieutenants.push(lt);
+    const name = LIEUTENANT_NAMES[0] || "Luogotenente 1";
+    c.lieutenants.push({ name, location: c.overlordKeep, besieging: false });
     events.push(name + " generato a " + c.overlordKeep);
   }
 
@@ -295,8 +328,8 @@ export function runWeekStep3MoveLieutenants() {
     } else {
       const from = lt.location;
       lt.location = plan.nextStep;
-      const reachedTarget = plan.nextStep === plan.targetCity;
-      lt.besieging = reachedTarget || (!c.cities[plan.nextStep].razed && plan.nextStep !== c.overlordKeep);
+      const reachedCity = isCityLocation(plan.nextStep);
+      lt.besieging = reachedCity && !c.cities[plan.nextStep].razed && (plan.nextStep !== c.overlordKeep || plan.targetCity === c.overlordKeep);
       events.push(
         lt.name + ": " + from + " → " + plan.nextStep +
         (lt.besieging ? " (inizia assedio)" : " (verso " + plan.targetCity + ")")
@@ -332,72 +365,111 @@ export function purchaseOverlordUpgrade(priorityKey, costInput) {
 }
 
 function renderSvgMap(c) {
-  const trailElements = TERRINOTH_TRAILS.map((trail) => {
-    const a = CITY_COORDS[trail.from];
-    const b = CITY_COORDS[trail.to];
-    const style = TRAIL_STYLES[trail.type];
+  const dungeonElements = DUNGEON_NAMES.map((name) => {
+    const def = DUNGEON_DEFINITIONS[name];
+    const dState = c.dungeons[name] || { status: "unexplored", tier: null };
+    const isSelected = selectedLocation === name;
+    const isPartyHere = c.partyLocation === name;
+    const ltsHere = c.lieutenants.filter((lt) => lt.location === name);
+
+    const statusRing = dState.status === "active"
+      ? '<circle cx="' + def.x + '" cy="' + def.y + '" r="25" fill="rgba(250,204,21,0.14)" stroke="#facc15" stroke-width="3.5" stroke-dasharray="6 4" />'
+      : (dState.status === "cleared"
+        ? '<circle cx="' + def.x + '" cy="' + def.y + '" r="24" fill="rgba(22,163,74,0.2)" stroke="#22c55e" stroke-width="3.5" />'
+        : "");
+
+    const clearedBadge = dState.status === "cleared"
+      ? '<g transform="translate(' + (def.x + 19) + ',' + (def.y - 19) + ')">' +
+        '<circle cx="0" cy="0" r="11" fill="#16a34a" stroke="#dcfce7" stroke-width="1.5" />' +
+        '<text x="0" y="4" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">✓</text>' +
+        '</g>'
+      : "";
+
+    const rumorBadge = dState.status === "active"
+      ? '<g transform="translate(' + def.x + ',' + (def.y + 30) + ')">' +
+        '<rect x="-26" y="-9" width="52" height="17" rx="8" fill="#854d0e" stroke="#fde047" stroke-width="1.4" />' +
+        '<text x="0" y="3.5" text-anchor="middle" font-size="10" font-weight="800" fill="#fef08a">' + (dState.tier ? dState.tier.toUpperCase() : "RUMOR") + '</text>' +
+        '</g>'
+      : "";
+
+    const partyMarker = isPartyHere
+      ? '<g transform="translate(' + (def.x - 28) + ',' + (def.y - 28) + ')">' +
+        '<rect x="-20" y="-11" width="40" height="20" rx="5" fill="#2563eb" stroke="#bfdbfe" stroke-width="1.8" />' +
+        '<text x="0" y="3.5" text-anchor="middle" font-size="11.5" fill="#ffffff" font-weight="800">EROI</text>' +
+        '</g>'
+      : "";
+
+    const ltMarker = ltsHere.length > 0
+      ? '<g transform="translate(' + (def.x + 28) + ',' + (def.y - 28) + ')">' +
+        '<rect x="-20" y="-11" width="40" height="20" rx="9" fill="#991b1b" stroke="#fecaca" stroke-width="1.8" />' +
+        '<text x="0" y="3.5" text-anchor="middle" font-size="11.5" fill="#ffffff" font-weight="800">⚔ ' + ltsHere.length + '</text>' +
+        '</g>'
+      : "";
+
     return (
-      '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" ' +
-      'stroke="' + style.color + '" stroke-width="' + style.width + '" ' +
-      (style.dash ? 'stroke-dasharray="' + style.dash + '" ' : "") +
-      'stroke-linecap="round" opacity="0.78" />'
+      '<g class="map-city-node" data-location="' + name + '">' +
+      '<title>' + name + '</title>' +
+      statusRing +
+      '<circle class="hotspot-ring" cx="' + def.x + '" cy="' + def.y + '" r="28" fill="rgba(0,0,0,0.01)" stroke="' + (isSelected ? "#e5a93c" : "transparent") + '" stroke-width="' + (isSelected ? 4 : 2) + '" />' +
+      clearedBadge +
+      rumorBadge +
+      partyMarker +
+      ltMarker +
+      '</g>'
     );
   }).join("");
 
   const cityElements = CITY_NAMES.map((name) => {
     const coord = CITY_COORDS[name];
     const city = c.cities[name];
-    const isSelected = selectedCity === name;
+    const isSelected = selectedLocation === name;
     const isPartyHere = c.partyLocation === name;
     const isKeepHere = c.overlordKeep === name;
     const ltsHere = c.lieutenants.filter((lt) => lt.location === name);
     const siegeCritical = !city.razed && city.siege >= city.defense;
 
-    const fill = city.razed ? "#2b1417" : (isSelected ? "#24344d" : "#1c2026");
-    const stroke = city.razed
-      ? "#d94343"
-      : (isSelected ? "#e5a93c" : (siegeCritical ? "#f97316" : "#64748b"));
-    const strokeWidth = isSelected ? 3.5 : 2.2;
+    const ringStroke = city.razed
+      ? "#ef4444"
+      : (isSelected ? "#e5a93c" : (siegeCritical ? "#f97316" : "transparent"));
 
     const razedMark = city.razed
-      ? '<line x1="' + (coord.x - 12) + '" y1="' + (coord.y - 12) + '" x2="' + (coord.x + 12) + '" y2="' + (coord.y + 12) + '" stroke="#d94343" stroke-width="3" />' +
-        '<line x1="' + (coord.x + 12) + '" y1="' + (coord.y - 12) + '" x2="' + (coord.x - 12) + '" y2="' + (coord.y + 12) + '" stroke="#d94343" stroke-width="3" />'
+      ? '<circle cx="' + coord.x + '" cy="' + coord.y + '" r="58" fill="rgba(127,29,29,0.45)" stroke="#ef4444" stroke-width="4" />' +
+        '<line x1="' + (coord.x - 36) + '" y1="' + (coord.y - 36) + '" x2="' + (coord.x + 36) + '" y2="' + (coord.y + 36) + '" stroke="#fecaca" stroke-width="6" stroke-linecap="round" />' +
+        '<line x1="' + (coord.x + 36) + '" y1="' + (coord.y - 36) + '" x2="' + (coord.x - 36) + '" y2="' + (coord.y + 36) + '" stroke="#fecaca" stroke-width="6" stroke-linecap="round" />'
       : "";
 
     const partyMarker = isPartyHere
-      ? '<g transform="translate(' + (coord.x - 30) + ',' + (coord.y - 26) + ')">' +
-        '<rect x="-12" y="-10" width="24" height="20" rx="5" fill="#2563eb" stroke="#93c5fd" stroke-width="1.5" />' +
-        '<text x="0" y="4" text-anchor="middle" font-size="11" fill="#ffffff" font-weight="700">EROI</text>' +
+      ? '<g transform="translate(' + (coord.x - 44) + ',' + (coord.y - 58) + ')">' +
+        '<rect x="-24" y="-12" width="48" height="24" rx="6" fill="#2563eb" stroke="#bfdbfe" stroke-width="2" />' +
+        '<text x="0" y="4.5" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="800">EROI</text>' +
         '</g>'
       : "";
 
     const keepMarker = isKeepHere
-      ? '<g transform="translate(' + (coord.x + 30) + ',' + (coord.y - 26) + ')">' +
-        '<rect x="-14" y="-10" width="28" height="20" rx="5" fill="#4c1d95" stroke="#c4b5fd" stroke-width="1.5" />' +
-        '<text x="0" y="4" text-anchor="middle" font-size="10" fill="#ede9fe" font-weight="700">KEEP</text>' +
+      ? '<g transform="translate(' + (coord.x + 44) + ',' + (coord.y - 58) + ')">' +
+        '<rect x="-24" y="-12" width="48" height="24" rx="6" fill="#4c1d95" stroke="#ddd6fe" stroke-width="2" />' +
+        '<text x="0" y="4.5" text-anchor="middle" font-size="12.5" fill="#f5f3ff" font-weight="800">KEEP</text>' +
         '</g>'
       : "";
 
     const ltMarker = ltsHere.length > 0
-      ? '<g transform="translate(' + coord.x + ',' + (coord.y - 32) + ')">' +
-        '<rect x="-18" y="-10" width="36" height="18" rx="9" fill="#991b1b" stroke="#fca5a5" stroke-width="1.4" />' +
-        '<text x="0" y="3" text-anchor="middle" font-size="10" fill="#ffffff" font-weight="700">⚔ ' + ltsHere.length + '</text>' +
+      ? '<g transform="translate(' + coord.x + ',' + (coord.y - 72) + ')">' +
+        '<rect x="-24" y="-12" width="48" height="24" rx="11" fill="#991b1b" stroke="#fecaca" stroke-width="2" />' +
+        '<text x="0" y="4.5" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="800">⚔ ' + ltsHere.length + '</text>' +
         '</g>'
       : "";
 
-    const badgeFill = city.razed ? "#7f1d1d" : (siegeCritical ? "#9a3412" : "#111827");
-    const badgeStroke = city.razed ? "#ef4444" : (siegeCritical ? "#fb923c" : "#475569");
-    const badgeText = city.razed ? "RASA" : (city.siege + "/" + city.defense);
+    const badgeFill = city.razed ? "#7f1d1d" : (siegeCritical ? "#9a3412" : "rgba(15,23,42,0.92)");
+    const badgeStroke = city.razed ? "#ef4444" : (siegeCritical ? "#fb923c" : "#f59e0b");
+    const badgeText = city.razed ? "RASA" : ("🛡 " + city.siege + "/" + city.defense);
 
     return (
-      '<g class="map-city-node" data-city="' + name + '">' +
-      (isSelected ? '<circle cx="' + coord.x + '" cy="' + coord.y + '" r="25" fill="none" stroke="#e5a93c" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.85" />' : "") +
-      '<circle cx="' + coord.x + '" cy="' + coord.y + '" r="19" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + strokeWidth + '" />' +
+      '<g class="map-city-node" data-location="' + name + '" data-city="' + name + '">' +
+      '<title>' + name + ' (Difesa ' + city.defense + ')</title>' +
       razedMark +
-      '<text x="' + coord.x + '" y="' + (coord.y + 4) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + (city.razed ? "#fca5a5" : "#e8ecf2") + '">' + name.slice(0, 3).toUpperCase() + '</text>' +
-      '<text x="' + coord.x + '" y="' + (coord.y + 34) + '" text-anchor="middle" font-size="12" font-weight="700" fill="' + (city.razed ? "#f87171" : "#e8ecf2") + '">' + name + '</text>' +
-      '<rect x="' + (coord.x - 20) + '" y="' + (coord.y + 40) + '" width="40" height="16" rx="8" fill="' + badgeFill + '" stroke="' + badgeStroke + '" stroke-width="1" />' +
-      '<text x="' + coord.x + '" y="' + (coord.y + 52) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#f8fafc">' + badgeText + '</text>' +
+      '<circle class="hotspot-ring" cx="' + coord.x + '" cy="' + coord.y + '" r="68" fill="rgba(0,0,0,0.01)" stroke="' + ringStroke + '" stroke-width="' + (isSelected ? 5 : 3.5) + '" stroke-dasharray="' + (isSelected ? "10 5" : "") + '" />' +
+      '<rect x="' + (coord.x - 32) + '" y="' + (coord.y + 54) + '" width="64" height="22" rx="10" fill="' + badgeFill + '" stroke="' + badgeStroke + '" stroke-width="1.8" />' +
+      '<text x="' + coord.x + '" y="' + (coord.y + 69) + '" text-anchor="middle" font-size="12.5" font-weight="800" fill="#f8fafc">' + badgeText + '</text>' +
       partyMarker +
       keepMarker +
       ltMarker +
@@ -406,74 +478,118 @@ function renderSvgMap(c) {
   }).join("");
 
   return (
-    '<svg viewBox="0 0 800 520" class="terrinoth-svg" role="img" aria-label="Mappa della Campagna di Terrinoth">' +
-    '<defs>' +
-    '<radialGradient id="terrinoth-bg" cx="50%" cy="48%" r="65%">' +
-    '<stop offset="0%" stop-color="#1e2633" />' +
-    '<stop offset="100%" stop-color="#101318" />' +
-    '</radialGradient>' +
-    '</defs>' +
-    '<rect x="0" y="0" width="800" height="520" rx="10" fill="url(#terrinoth-bg)" stroke="#363d49" />' +
-    '<text x="24" y="30" font-size="12" fill="#64748b" font-weight="700" letter-spacing="1.5">TERRINOTH — MAPPA STRATEGICA</text>' +
-    '<text x="776" y="30" text-anchor="end" font-size="11" fill="#64748b">N ↑</text>' +
-    trailElements +
+    '<svg viewBox="0 0 1174 1600" class="terrinoth-svg" role="img" aria-label="Mappa della Campagna di Terrinoth">' +
+    '<image href="assets/mappa_top.jpeg?v=7" x="0" y="0" width="1174" height="1600" />' +
+    dungeonElements +
     cityElements +
     '</svg>'
   );
 }
 
-function renderCityInspector(c) {
-  const city = c.cities[selectedCity];
-  const meta = CITY_COORDS[selectedCity];
-  const connections = getCityConnections(selectedCity);
-  const ltsHere = c.lieutenants.filter((lt) => lt.location === selectedCity);
-  const isPartyHere = c.partyLocation === selectedCity;
-  const isKeepHere = c.overlordKeep === selectedCity;
-  const canRollSiege = !city.razed && city.siege >= city.defense;
+function renderLocationInspector(c) {
+  const connections = getCityConnections(selectedLocation);
+  const ltsHere = c.lieutenants.filter((lt) => lt.location === selectedLocation);
+  const isPartyHere = c.partyLocation === selectedLocation;
 
-  return (
-    '<div class="card">' +
-    '<div class="card-title"><span>Ispezione Città: ' + selectedCity + '</span>' +
-    '<span class="badge ' + (city.razed ? "badge-no" : (canRollSiege ? "badge-warn" : "badge-yes")) + '">' +
-    (city.razed ? "Rasa al suolo" : (canRollSiege ? "Assedio Critico" : "Intatta")) +
-    '</span></div>' +
-    '<div class="city-meta">' +
-    '<span class="resource-sub">Regione: <strong>' + meta.region + '</strong></span>' +
-    '<span class="resource-sub">Difesa: <strong>' + city.defense + '</strong> | Assedio: <strong>' + city.siege + '</strong></span>' +
-    '</div>' +
-    '<div class="action-row">' +
-    '<button class="primary" data-camp-action="move-party" data-city="' + selectedCity + '" ' + (isPartyHere ? "disabled" : "") + '>' +
-    (isPartyHere ? "✓ Eroi già qui" : "Sposta Gruppo Eroi qui") +
-    '</button>' +
-    '<button data-camp-action="set-keep" data-city="' + selectedCity + '" ' + (isKeepHere ? "disabled" : "") + '>' +
-    (isKeepHere ? "✓ Roccaforte SS" : "Imposta Roccaforte SS") +
-    '</button>' +
-    '</div>' +
-    '<div class="resource-row" style="margin-top: 12px;">' +
-    '<div class="resource-info"><span class="resource-label">Segnalini Assedio</span>' +
-    '<span class="resource-sub">Rasa su Impulso Nero se &ge; ' + city.defense + '</span></div>' +
-    '<div class="counter-controls">' +
-    '<button class="btn-circle" data-camp-action="siege-dec" data-city="' + selectedCity + '">−</button>' +
-    '<span class="counter-val">' + city.siege + '</span>' +
-    '<button class="btn-circle" data-camp-action="siege-inc" data-city="' + selectedCity + '">+</button>' +
-    '</div></div>' +
-    '<div class="action-row">' +
-    (canRollSiege
-      ? '<button class="danger" data-camp-action="roll-siege" data-city="' + selectedCity + '">🎲 Tira Dado Potere Nero (Assedio)</button>'
-      : "") +
-    '<button class="' + (city.razed ? "success" : "danger") + '" data-camp-action="toggle-razed" data-city="' + selectedCity + '">' +
-    (city.razed ? "Ripristina Città" : "Marca come Rasa") +
-    '</button>' +
-    '</div>' +
-    '<div class="rule-box" style="margin-top: 12px;"><strong>Sentieri collegati:</strong><ul>' +
+  const connectionsHtml =
+    '<div class="rule-box" style="margin-top: 12px;"><strong>Sentieri collegati (' + connections.length + '):</strong><ul>' +
     connections.map((conn) =>
-      '<li><a href="#" class="city-jump-link" data-city-jump="' + conn.neighbor + '">' + conn.neighbor + '</a> (' + TRAIL_STYLES[conn.type].label + ')</li>'
+      '<li><a href="#" class="city-jump-link" data-city-jump="' + conn.neighbor + '">' + conn.neighbor + '</a> (' +
+      TRAIL_STYLES[conn.type].label + ', costo ' + conn.weeks + ')</li>'
     ).join("") +
     '</ul>' +
     (ltsHere.length > 0
       ? '<p style="margin-top:8px;"><strong>Luogotenenti qui:</strong> ' + ltsHere.map((lt) => lt.name + (lt.besieging ? " (Assedia)" : "")).join(", ") + '</p>'
       : "") +
-    '</div></div>'
+    '</div>';
+
+  if (isCityLocation(selectedLocation)) {
+    const city = c.cities[selectedLocation];
+    const meta = CITY_COORDS[selectedLocation];
+    const special = CITY_SPECIALS[selectedLocation];
+    const isKeepHere = c.overlordKeep === selectedLocation;
+    const canRollSiege = !city.razed && city.siege >= city.defense;
+
+    return (
+      '<div class="card">' +
+      '<div class="card-title"><span>Ispezione Città: ' + selectedLocation + '</span>' +
+      '<span class="badge ' + (city.razed ? "badge-no" : (canRollSiege ? "badge-warn" : "badge-yes")) + '">' +
+      (city.razed ? "Rasa al suolo" : (canRollSiege ? "Assedio Critico" : "Intatta")) +
+      '</span></div>' +
+      '<div class="city-meta">' +
+      '<span class="resource-sub">Regione: <strong>' + meta.region + '</strong></span>' +
+      '<span class="resource-sub">Difesa: <strong>' + city.defense + '</strong> | Assedio: <strong>' + city.siege + '</strong></span>' +
+      '</div>' +
+      (special ? '<div class="rule-box" style="margin-top:0;"><strong>' + special.title + ':</strong> ' + special.desc + '</div>' : "") +
+      '<div class="action-row">' +
+      '<button class="primary" data-camp-action="move-party" data-city="' + selectedLocation + '" ' + (isPartyHere ? "disabled" : "") + '>' +
+      (isPartyHere ? "✓ Eroi già qui" : "Sposta Gruppo Eroi qui") +
+      '</button>' +
+      '<button data-camp-action="set-keep" data-city="' + selectedLocation + '" ' + (isKeepHere ? "disabled" : "") + '>' +
+      (isKeepHere ? "✓ Roccaforte SS" : "Imposta Roccaforte SS") +
+      '</button>' +
+      '</div>' +
+      '<div class="resource-row" style="margin-top: 12px;">' +
+      '<div class="resource-info"><span class="resource-label">Segnalini Assedio</span>' +
+      '<span class="resource-sub">Rasa su Impulso Nero se &ge; ' + city.defense + '</span></div>' +
+      '<div class="counter-controls">' +
+      '<button class="btn-circle" data-camp-action="siege-dec" data-city="' + selectedLocation + '">−</button>' +
+      '<span class="counter-val">' + city.siege + '</span>' +
+      '<button class="btn-circle" data-camp-action="siege-inc" data-city="' + selectedLocation + '">+</button>' +
+      '</div></div>' +
+      '<div class="action-row">' +
+      (canRollSiege
+        ? '<button class="danger" data-camp-action="roll-siege" data-city="' + selectedLocation + '">🎲 Tira Dado Potere Nero (Assedio)</button>'
+        : "") +
+      '<button class="' + (city.razed ? "success" : "danger") + '" data-camp-action="toggle-razed" data-city="' + selectedLocation + '">' +
+      (city.razed ? "Ripristina Città" : "Marca come Rasa") +
+      '</button>' +
+      '</div>' +
+      connectionsHtml +
+      '</div>'
+    );
+  }
+
+  const def = DUNGEON_DEFINITIONS[selectedLocation];
+  const dState = c.dungeons[selectedLocation] || { status: "unexplored", tier: null };
+  const kindLabel = def.kind === "skull"
+    ? "Tana Teschio / Avatar"
+    : (def.kind === "sanctuary" ? "Santuario / Addestramento" : "Dungeon");
+  const statusLabel = dState.status === "cleared"
+    ? "Completato"
+    : (dState.status === "active" ? "Attivo (Rumor)" : "Inesplorato");
+  const statusBadgeClass = dState.status === "cleared"
+    ? "badge-yes"
+    : (dState.status === "active" ? "badge-warn" : "badge-no");
+
+  return (
+    '<div class="card">' +
+    '<div class="card-title"><span>Ispezione Luogo: ' + selectedLocation + '</span>' +
+    '<span class="badge ' + statusBadgeClass + '">' + statusLabel + '</span></div>' +
+    '<div class="city-meta">' +
+    '<span class="resource-sub">Tipo: <strong>' + kindLabel + '</strong> | Regione: <strong>' + def.region + '</strong></span>' +
+    '<span class="resource-sub">Livello: <strong>' + (dState.tier || "Non assegnato") + '</strong></span>' +
+    '</div>' +
+    '<div class="action-row">' +
+    '<button class="primary" data-camp-action="move-party" data-city="' + selectedLocation + '" ' + (isPartyHere ? "disabled" : "") + '>' +
+    (isPartyHere ? "✓ Eroi già qui" : "Sposta Gruppo Eroi qui") +
+    '</button>' +
+    '</div>' +
+    '<div class="action-row">' +
+    '<span class="resource-sub">Stato:</span>' +
+    '<button class="' + (dState.status === "unexplored" ? "primary" : "") + '" data-camp-action="dungeon-status" data-location="' + selectedLocation + '" data-status="unexplored">Inesplorato</button>' +
+    '<button class="' + (dState.status === "active" ? "warning" : "") + '" data-camp-action="dungeon-status" data-location="' + selectedLocation + '" data-status="active">Attivo (Rumor)</button>' +
+    '<button class="' + (dState.status === "cleared" ? "success" : "") + '" data-camp-action="dungeon-status" data-location="' + selectedLocation + '" data-status="cleared">Completato</button>' +
+    '</div>' +
+    '<div class="action-row">' +
+    '<span class="resource-sub">Livello Dungeon:</span>' +
+    '<button class="' + (dState.tier === null ? "primary" : "") + '" data-camp-action="dungeon-tier" data-location="' + selectedLocation + '" data-tier="none">Nessuno</button>' +
+    '<button class="' + (dState.tier === "Copper" ? "warning" : "") + '" data-camp-action="dungeon-tier" data-location="' + selectedLocation + '" data-tier="Copper">Rame</button>' +
+    '<button class="' + (dState.tier === "Silver" ? "warning" : "") + '" data-camp-action="dungeon-tier" data-location="' + selectedLocation + '" data-tier="Silver">Argento</button>' +
+    '<button class="' + (dState.tier === "Gold" ? "warning" : "") + '" data-camp-action="dungeon-tier" data-location="' + selectedLocation + '" data-tier="Gold">Oro</button>' +
+    '</div>' +
+    connectionsHtml +
+    '</div>'
   );
 }
 
@@ -482,6 +598,9 @@ function renderCampaignSidebar(state) {
   const levelInfo = getCampaignLevelInfo(c.campaignLevel);
   const razedCount = Object.values(c.cities).filter((city) => city.razed).length;
   const tamalirRazed = c.cities.Tamalir && c.cities.Tamalir.razed;
+
+  const activeDungeons = DUNGEON_NAMES.filter((name) => c.dungeons[name] && c.dungeons[name].status === "active");
+  const clearedDungeons = DUNGEON_NAMES.filter((name) => c.dungeons[name] && c.dungeons[name].status === "cleared");
 
   const ltRows = c.lieutenants.length === 0
     ? '<p class="resource-sub">Nessun Luogotenente attivo sulla mappa.</p>'
@@ -495,6 +614,13 @@ function renderCampaignSidebar(state) {
       '<button class="danger" style="padding: 4px 8px; font-size: 0.75rem;" data-camp-action="remove-lt" data-lt-index="' + idx + '">✕</button>' +
       '</div></div>'
     ).join("");
+
+  const activeDungeonLinks = activeDungeons.length === 0
+    ? '<p class="resource-sub">Nessun dungeon attivo (Rumor). Clicca un nodo sulla mappa per attivarlo.</p>'
+    : '<div class="action-row" style="margin-top:6px;">' + activeDungeons.map((name) =>
+      '<button class="warning" style="padding:4px 8px; font-size:0.75rem;" data-city-jump="' + name + '">' + name +
+      (c.dungeons[name].tier ? " (" + c.dungeons[name].tier + ")" : "") + '</button>'
+    ).join("") + '</div>';
 
   return (
     '<div class="left-col">' +
@@ -535,6 +661,12 @@ function renderCampaignSidebar(state) {
     '</div>' +
     '<div class="pool-bar"><span>Conquista SS: <strong style="color: var(--accent-gold);">' + state.conquest + '</strong></span>' +
     '<span>Rendita Settimanale: <strong>+' + (1 + razedCount) + '</strong></span></div>' +
+    '</div>' +
+    '<div class="card" style="margin-top: 18px;">' +
+    '<div class="card-title"><span>Dungeon su Mappa</span>' +
+    '<span class="badge badge-no">' + clearedDungeons.length + '/' + DUNGEON_NAMES.length + ' compl.</span></div>' +
+    '<div class="pool-bar" style="margin-bottom:8px;"><span>Attivi (Rumor): <strong>' + activeDungeons.length + '</strong></span><span>Completati: <strong>' + clearedDungeons.length + '</strong></span></div>' +
+    activeDungeonLinks +
     '</div>' +
     '<div class="card" style="margin-top: 18px;">' +
     '<div class="card-title"><span>Luogotenenti Attivi (' + c.lieutenants.length + ')</span>' +
@@ -613,10 +745,12 @@ export function renderCampaignUI() {
   const state = getState();
   const c = state.campaign;
 
-  const legendHtml = Object.entries(TRAIL_STYLES).map(([, style]) =>
-    '<span class="legend-item"><span class="legend-swatch" style="border-top: 3px ' +
-    (style.dash ? "dashed" : "solid") + ' ' + style.color + ';"></span>' + style.label + '</span>'
-  ).join("");
+  const legendHtml =
+    '<span class="legend-item" style="color:#93c5fd;">■ EROI</span>' +
+    '<span class="legend-item" style="color:#ddd6fe;">■ KEEP</span>' +
+    '<span class="legend-item" style="color:#fca5a5;">⚔ Luogotenente</span>' +
+    '<span class="legend-item" style="color:#fde047;">◌ Rumor Attivo</span>' +
+    '<span class="legend-item" style="color:#86efac;">✓ Completato</span>';
 
   root.innerHTML =
     renderCampaignSidebar(state) +
@@ -626,7 +760,7 @@ export function renderCampaignUI() {
     '<div class="map-legend">' + legendHtml + '</div></div>' +
     renderSvgMap(c) +
     '</div>' +
-    '<div style="margin-top: 18px;">' + renderCityInspector(c) + '</div>' +
+    '<div style="margin-top: 18px;">' + renderLocationInspector(c) + '</div>' +
     renderWeeklyResolver(state) +
     '</div>';
 }
@@ -636,16 +770,16 @@ export function initCampaignUI() {
   if (!root) return;
 
   root.addEventListener("click", (e) => {
-    const cityNode = e.target.closest("[data-city]");
-    if (cityNode && !e.target.closest("[data-camp-action]")) {
-      setSelectedCity(cityNode.dataset.city);
+    const locationNode = e.target.closest("[data-location]");
+    if (locationNode && !e.target.closest("[data-camp-action]")) {
+      setSelectedLocation(locationNode.dataset.location);
       return;
     }
 
     const jumpLink = e.target.closest("[data-city-jump]");
     if (jumpLink) {
       e.preventDefault();
-      setSelectedCity(jumpLink.dataset.cityJump);
+      setSelectedLocation(jumpLink.dataset.cityJump);
       return;
     }
 
@@ -665,6 +799,10 @@ export function initCampaignUI() {
       rollCitySiegeCheck(actionBtn.dataset.city);
     } else if (action === "toggle-razed") {
       toggleCityRazed(actionBtn.dataset.city);
+    } else if (action === "dungeon-status") {
+      setDungeonStatus(actionBtn.dataset.location, actionBtn.dataset.status);
+    } else if (action === "dungeon-tier") {
+      setDungeonTier(actionBtn.dataset.location, actionBtn.dataset.tier);
     } else if (action === "cxp-dec") {
       adjustCombinedXP(-1);
     } else if (action === "cxp-inc") {

@@ -300,8 +300,10 @@ footer {
   transition: opacity 0.15s ease;
 }
 
-.map-city-node:hover {
-  opacity: 0.92;
+.map-city-node:hover .hotspot-ring {
+  stroke: #fde047;
+  stroke-opacity: 0.95;
+  stroke-width: 3.5;
 }
 
 .map-legend {
