@@ -18,6 +18,7 @@ export const DEFAULT_STATE = {
   eyesOpen: true,
   evilGenius: false,
   incomeCollectedThisTurn: false,
+  pendingExcessConversion: null,
   lastConversionRoll: null,
   selectedMonsterType: "brute",
   logs: ["Partita inizializzata: 3 Segnalini in mano, 46 in riserva, Occhi APERTI."]

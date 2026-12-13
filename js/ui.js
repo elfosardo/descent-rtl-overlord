@@ -6,7 +6,7 @@ import {
   MONSTER_TABS,
   TACTICS,
   REACTIONS
-} from "./rules.js?v=2";
+} from "./rules.js?v=3";
 import {
   getState,
   getUndoStack,
@@ -16,7 +16,7 @@ import {
   resetState,
   exportState,
   importState
-} from "./state.js?v=2";
+} from "./state.js?v=3";
 import {
   drawTokens,
   spendHandToken,
@@ -27,7 +27,8 @@ import {
   toggleEyes,
   toggleGenius,
   collectIncome,
-  rollExcessConversion,
+  rollExcessDie,
+  applyExcessConversion,
   resolveSpawn,
   resolvePowerOrCharm,
   triggerReaction,
@@ -35,8 +36,8 @@ import {
   prevPhase,
   nextPhase,
   selectMonsterType
-} from "./actions.js?v=2";
-import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js?v=2";
+} from "./actions.js?v=3";
+import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js?v=3";
 
 let activeMode = "dungeon";
 
@@ -97,15 +98,28 @@ function renderPhaseBody(state) {
 
   if (state.phase === 3) {
     const excess = Math.max(0, state.hand - HAND_CONVERSION_LIMIT);
+    const pending = state.pendingExcessConversion;
     const rollInfo = state.lastConversionRoll
       ? '<div class="rule-box warn"><strong>Ultimo tiro 1d6:</strong> Uscito <strong>' + state.lastConversionRoll.roll +
         '</strong> &rarr; Mazzo <strong>' + state.lastConversionRoll.deck + '</strong> (+' + state.lastConversionRoll.cardCost + ' Minaccia).</div>'
       : "";
-    const actionHtml = excess > 0
-      ? '<div class="action-row"><label for="excess-card-cost" style="font-size:0.85rem;">Costo carta rivelata:</label>' +
+
+    let actionHtml = "";
+    if (excess > 0 && pending) {
+      actionHtml =
+        '<div class="rule-box warn"><strong>Tiro 1d6:</strong> Uscito <strong>' + pending.roll +
+        '</strong> &rarr; Mazzo <strong>' + pending.deck + '</strong>. Rivela la prima carta del mazzo e inserisci il costo:</div>' +
+        '<div class="action-row"><label for="excess-card-cost" style="font-size:0.85rem;">Costo carta rivelata:</label>' +
         '<input type="number" id="excess-card-cost" class="inline-input" value="2" min="0" max="20">' +
-        '<button class="warning" data-action="roll-excess">🎲 Tira 1d6 &amp; Converti 1 Segnalino</button></div>'
-      : '<p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 10px;">Hai <strong>' + state.hand + '</strong> segnalini in mano (&le; 8). Puoi procedere alla Fase 4.</p>';
+        '<button class="success" data-action="apply-excess-cost">✓ Applica +Minaccia &amp; Scarta 1 Segnalino</button></div>';
+    } else if (excess > 0) {
+      actionHtml =
+        '<div class="action-row">' +
+        '<button class="warning" data-action="roll-excess-die">🎲 Tira 1d6 (Estrai Mazzo)</button></div>';
+    } else {
+      actionHtml =
+        '<p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 10px;">Hai <strong>' + state.hand + '</strong> segnalini in mano (&le; 8). Puoi procedere alla Fase 4.</p>';
+    }
 
     container.innerHTML =
       '<div class="phase-header"><h2>Fase 3: Conversione Mano in Eccesso (&gt; 8)</h2><span class="badge ' +
@@ -336,9 +350,11 @@ function bindEvents() {
     const action = actionBtn.dataset.action;
     if (action === "collect-income") {
       collectIncome();
-    } else if (action === "roll-excess") {
+    } else if (action === "roll-excess-die") {
+      rollExcessDie();
+    } else if (action === "apply-excess-cost") {
       const input = document.getElementById("excess-card-cost");
-      rollExcessConversion(input ? input.value : "0");
+      applyExcessConversion(input ? input.value : "0");
     } else if (action === "spend-event") {
       spendHandToken("Speso 1 segnalino per Evento");
     } else if (action === "resolve-spawn") {

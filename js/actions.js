@@ -4,8 +4,8 @@ import {
   CLOSED_EYES_SPAWN_PENALTY,
   CONVERSION_DECKS,
   REACTIONS
-} from "./rules.js?v=2";
-import { getState, saveState, pushUndoState, addLog } from "./state.js?v=2";
+} from "./rules.js?v=3";
+import { getState, saveState, pushUndoState, addLog } from "./state.js?v=3";
 
 function recycleDiscardIntoReserve(state, logMessage) {
   if (state.reserve === 0 && state.discard > 0) {
@@ -53,6 +53,9 @@ export function spendHandToken(reason = "Speso 1 segnalino dalla mano") {
   pushUndoState(reason);
   state.hand--;
   state.discard++;
+  if (state.hand <= HAND_CONVERSION_LIMIT) {
+    state.pendingExcessConversion = null;
+  }
   addLog(reason + " (Mano: " + state.hand + ", Scarti: " + state.discard + ").", false);
   saveState();
   return true;
@@ -135,19 +138,34 @@ export function collectIncome() {
   saveState();
 }
 
-export function rollExcessConversion(cardCostInput = 0, rollOverride = null) {
+export function rollExcessDie(rollOverride = null) {
   const state = getState();
   if (state.hand <= HAND_CONVERSION_LIMIT) return { ok: false };
-  const cardCost = Math.max(0, parseInt(cardCostInput, 10) || 0);
 
-  pushUndoState("Conversione eccesso mano (1d6)");
+  pushUndoState("Tiro 1d6 conversione eccesso");
   const roll = rollOverride !== null ? rollOverride : Math.floor(Math.random() * 6) + 1;
   const deck = CONVERSION_DECKS[roll] || "EVENTO (Event)";
 
+  state.pendingExcessConversion = { roll, deck };
+  addLog("Tiro 1d6 Eccesso: uscito " + roll + " [" + deck + "]. Inserisci il costo della carta rivelata.", false);
+  saveState();
+  return { ok: true, roll, deck };
+}
+
+export function applyExcessConversion(cardCostInput = 0) {
+  const state = getState();
+  if (!state.pendingExcessConversion || state.hand <= HAND_CONVERSION_LIMIT) {
+    return { ok: false };
+  }
+  const cardCost = Math.max(0, parseInt(cardCostInput, 10) || 0);
+  const { roll, deck } = state.pendingExcessConversion;
+
+  pushUndoState("Applica costo conversione eccesso");
   state.hand--;
   state.discard++;
   state.threat += cardCost;
   state.lastConversionRoll = { roll, deck, cardCost };
+  state.pendingExcessConversion = null;
 
   addLog("Conversione Eccesso: 1d6 = " + roll + " [" + deck + "], +" + cardCost + " Minaccia, -1 Segnalino.", false);
   saveState();
@@ -235,6 +253,7 @@ export function nextPhase() {
     state.turn++;
     state.phase = 1;
     state.incomeCollectedThisTurn = false;
+    state.pendingExcessConversion = null;
     state.lastConversionRoll = null;
     addLog("--- INIZIO TURNO " + state.turn + " ---", false);
     saveState();
