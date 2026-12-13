@@ -11,8 +11,8 @@ import {
   getCityConnections,
   findNextStepTowardNearestUnrazed,
   rollBlackPowerDie
-} from "./campaign-data.js?v=4";
-import { getState, saveState, pushUndoState, addLog } from "./state.js?v=4";
+} from "./campaign-data.js?v=5";
+import { getState, saveState, pushUndoState, addLog } from "./state.js?v=5";
 
 let selectedCity = "Tamalir";
 let activeWeekStep = 1;
@@ -61,11 +61,36 @@ export function adjustCombinedXP(delta) {
   saveState();
 }
 
+export function setCombinedXP(value) {
+  const state = getState();
+  const nextXP = Math.max(0, parseInt(value, 10) || 0);
+  if (nextXP === state.campaign.combinedXP) {
+    renderCampaignUI();
+    return;
+  }
+  pushUndoState("Imposta XP Combinati a " + nextXP);
+  state.campaign.combinedXP = nextXP;
+  state.campaign.campaignLevel = getCampaignLevel(nextXP);
+  saveState();
+}
+
 export function adjustOverlordXP(delta) {
   const state = getState();
   const nextXP = Math.max(0, state.campaign.overlordXP + delta);
   if (nextXP === state.campaign.overlordXP) return;
   pushUndoState("XP Signore Supremo " + (delta >= 0 ? "+" + delta : delta));
+  state.campaign.overlordXP = nextXP;
+  saveState();
+}
+
+export function setOverlordXP(value) {
+  const state = getState();
+  const nextXP = Math.max(0, parseInt(value, 10) || 0);
+  if (nextXP === state.campaign.overlordXP) {
+    renderCampaignUI();
+    return;
+  }
+  pushUndoState("Imposta XP Signore Supremo a " + nextXP);
   state.campaign.overlordXP = nextXP;
   saveState();
 }
@@ -488,7 +513,7 @@ function renderCampaignSidebar(state) {
     '<span class="resource-sub">Rame &lt;200 | Arg. 200 | Oro 400 | Finale 600+</span></div>' +
     '<div class="counter-controls">' +
     '<button class="btn-circle" data-camp-action="cxp-dec">−</button>' +
-    '<span class="counter-val" style="color: var(--accent-blue);">' + c.combinedXP + '</span>' +
+    '<input type="number" id="combined-xp-input" class="inline-input counter-input" value="' + c.combinedXP + '" min="0" style="color: var(--accent-blue);" data-camp-input="combined-xp" aria-label="XP Combinati Eroi">' +
     '<button class="btn-circle" data-camp-action="cxp-inc">+</button>' +
     '</div></div>' +
     '<div class="action-row" style="margin-top: 6px; margin-bottom: 10px;">' +
@@ -500,7 +525,7 @@ function renderCampaignSidebar(state) {
     '<span class="resource-sub">Per potenziamenti settimanali</span></div>' +
     '<div class="counter-controls">' +
     '<button class="btn-circle" data-camp-action="oxp-dec">−</button>' +
-    '<span class="counter-val" style="color: var(--accent-purple);">' + c.overlordXP + '</span>' +
+    '<input type="number" id="overlord-xp-input" class="inline-input counter-input" value="' + c.overlordXP + '" min="0" style="color: var(--accent-purple);" data-camp-input="overlord-xp" aria-label="XP Signore Supremo">' +
     '<button class="btn-circle" data-camp-action="oxp-inc">+</button>' +
     '</div></div>' +
     '<div class="pool-bar">' +
@@ -668,6 +693,17 @@ export function initCampaignUI() {
       if (!res.ok && res.error && typeof alert === "function") {
         alert(res.error);
       }
+    }
+  });
+
+  root.addEventListener("change", (e) => {
+    const inputEl = e.target.closest("[data-camp-input]");
+    if (!inputEl) return;
+    const field = inputEl.dataset.campInput;
+    if (field === "combined-xp") {
+      setCombinedXP(inputEl.value);
+    } else if (field === "overlord-xp") {
+      setOverlordXP(inputEl.value);
     }
   });
 

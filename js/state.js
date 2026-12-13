@@ -1,5 +1,5 @@
-import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js?v=4";
-import { DEFAULT_CAMPAIGN_STATE, DEFAULT_CITIES, getCampaignLevel } from "./campaign-data.js?v=4";
+import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js?v=5";
+import { DEFAULT_CAMPAIGN_STATE, DEFAULT_CITIES, getCampaignLevel } from "./campaign-data.js?v=5";
 
 function cloneDefaultCampaign() {
   return JSON.parse(JSON.stringify(DEFAULT_CAMPAIGN_STATE));
