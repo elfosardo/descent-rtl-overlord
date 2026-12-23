@@ -5,8 +5,9 @@ import {
   PHASE_NAMES,
   MONSTER_TABS,
   TACTICS,
-  REACTIONS
-} from "./rules.js?v=7";
+  REACTIONS,
+  getThreatIncome
+} from "./rules.js?v=8";
 import {
   getState,
   getUndoStack,
@@ -16,7 +17,7 @@ import {
   resetState,
   exportState,
   importState
-} from "./state.js?v=7";
+} from "./state.js?v=8";
 import {
   drawTokens,
   spendHandToken,
@@ -26,6 +27,9 @@ import {
   adjustDiscard,
   toggleEyes,
   toggleGenius,
+  toggleEternalPower,
+  claimEternalPowerStartBonus,
+  prepareNewDungeon,
   collectIncome,
   rollExcessDie,
   applyExcessConversion,
@@ -36,8 +40,8 @@ import {
   prevPhase,
   nextPhase,
   selectMonsterType
-} from "./actions.js?v=7";
-import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js?v=7";
+} from "./actions.js?v=8";
+import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js?v=8";
 
 let activeMode = "dungeon";
 
@@ -82,16 +86,21 @@ function renderPhaseBody(state) {
 
   if (state.phase === 2) {
     const tokensGain = state.evilGenius ? 3 : 2;
+    const threatIncome = getThreatIncome(state);
+    const incomeNotes = [];
+    if (state.evilGenius) incomeNotes.push("Genio del Male attivo");
+    if (state.eternalPower) incomeNotes.push("Potere Eterno attivo: +1 Minaccia");
+    const noteText = incomeNotes.length ? " (" + incomeNotes.join("; ") + ")" : "";
     container.innerHTML =
       '<div class="phase-header"><h2>Fase 2: Rendita (Income)</h2><span class="badge ' +
       (state.incomeCollectedThisTurn ? "badge-yes" : "badge-warn") + '">' +
       (state.incomeCollectedThisTurn ? "Incassata" : "Da Incassare") + '</span></div>' +
-      '<div class="rule-box"><p>Il Signore Supremo guadagna automaticamente <strong>+4 Minaccia</strong> e <strong>+' + tokensGain + ' Segnalini Carta</strong>' +
-      (state.evilGenius ? " (Genio del Male attivo)" : "") + '.</p><ul>' +
+      '<div class="rule-box"><p>Il Signore Supremo guadagna automaticamente <strong>+' + threatIncome + ' Minaccia</strong> e <strong>+' + tokensGain + ' Segnalini Carta</strong>' +
+      noteText + '.</p><ul>' +
       '<li>Se la Riserva Generale raggiunge 0, il Signore Supremo guadagna subito <strong>+3 Punti Conquista</strong> e rimescola gli scarti nella riserva.</li>' +
       '</ul></div><div class="action-row"><button class="success" data-action="collect-income" ' +
       (state.incomeCollectedThisTurn ? "disabled" : "") + '>' +
-      (state.incomeCollectedThisTurn ? "✓ Rendita già incassata questo turno" : "Incassa +4 Minaccia e +" + tokensGain + " Segnalini") +
+      (state.incomeCollectedThisTurn ? "✓ Rendita già incassata questo turno" : "Incassa +" + threatIncome + " Minaccia e +" + tokensGain + " Segnalini") +
       '</button></div>';
     return;
   }
@@ -231,6 +240,7 @@ export function render() {
   document.getElementById("conquest-counter").textContent = state.conquest;
   document.getElementById("conquest-val").textContent = state.conquest;
   document.getElementById("phase-num-label").textContent = state.phase;
+  document.getElementById("threat-income-sub").textContent = "Rendita: +" + getThreatIncome(state) + " / turno";
 
   const undoBtn = document.getElementById("undo-btn");
   document.getElementById("undo-count").textContent = undoStack.length;
@@ -268,6 +278,32 @@ export function render() {
   } else {
     geniusBtn.className = "toggle-btn";
     geniusBtn.innerHTML = '<strong>GENIO DEL MALE: OFF</strong><span style="font-size:0.74rem;">Rendita: +2 Segnalini</span>';
+  }
+
+  const eternalBtn = document.getElementById("eternal-power-btn");
+  if (state.eternalPower) {
+    eternalBtn.className = "toggle-btn eternal-wide eternal-power-on";
+    eternalBtn.innerHTML = '<strong>POTERE ETERNO: ON</strong><span style="font-size:0.74rem;">Re Stregone: +1 Minaccia/turno</span>';
+  } else {
+    eternalBtn.className = "toggle-btn eternal-wide";
+    eternalBtn.innerHTML = '<strong>POTERE ETERNO: OFF</strong><span style="font-size:0.74rem;">Re Stregone: bonus +10 e +1 Minaccia/turno</span>';
+  }
+
+  const eternalActions = document.getElementById("eternal-power-actions");
+  if (!state.eternalPower) {
+    eternalActions.className = "eternal-power-actions is-hidden";
+    eternalActions.innerHTML = "";
+  } else if (!state.eternalPowerStartBonusClaimed) {
+    eternalActions.className = "eternal-power-actions";
+    eternalActions.innerHTML =
+      '<div class="ep-note">Bonus iniziale del sotterraneo disponibile una sola volta.</div>' +
+      '<div class="ep-buttons"><button class="success" data-eternal-action="claim">Riscuoti bonus +10 Minaccia</button></div>';
+  } else {
+    eternalActions.className = "eternal-power-actions";
+    eternalActions.innerHTML =
+      '<div class="ep-note">Bonus iniziale già riscosso per questo sotterraneo. Disattivare il Potere Eterno non lo rimuove.</div>' +
+      '<div class="ep-buttons"><button disabled>✓ Bonus iniziale riscosso (+10)</button>' +
+      '<button data-eternal-action="new-dungeon">Nuovo sotterraneo</button></div>';
   }
 
   Object.values(REACTIONS).forEach((reaction) => {
@@ -326,6 +362,17 @@ function bindEvents() {
 
   document.getElementById("eyes-btn").addEventListener("click", toggleEyes);
   document.getElementById("genius-btn").addEventListener("click", toggleGenius);
+  document.getElementById("eternal-power-btn").addEventListener("click", toggleEternalPower);
+  document.getElementById("eternal-power-actions").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-eternal-action]");
+    if (!btn) return;
+    if (btn.dataset.eternalAction === "claim") {
+      const result = claimEternalPowerStartBonus();
+      if (!result.ok && result.error) alert(result.error);
+    } else if (btn.dataset.eternalAction === "new-dungeon") {
+      prepareNewDungeon();
+    }
+  });
   document.getElementById("clear-log-btn").addEventListener("click", clearLog);
 
   document.getElementById("prev-phase-btn").addEventListener("click", prevPhase);

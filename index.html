@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Descent RTL — Assistente Signore Supremo (v0.22)</title>
-  <link rel="stylesheet" href="css/styles.css?v=7">
+  <link rel="stylesheet" href="css/styles.css?v=8">
 </head>
 <body>
 
@@ -39,7 +39,7 @@
       <div class="resource-row">
         <div class="resource-info">
           <span class="resource-label">Minaccia (Threat)</span>
-          <span class="resource-sub">Rendita: +4 / turno</span>
+          <span class="resource-sub" id="threat-income-sub">Rendita: +4 / turno</span>
         </div>
         <div class="counter-controls">
           <button id="threat-dec-btn" class="btn-circle">−</button>
@@ -110,7 +110,13 @@
           <strong>GENIO DEL MALE: OFF</strong>
           <span style="font-size: 0.74rem;">Rendita: +2 Segnalini</span>
         </button>
+        <button id="eternal-power-btn" class="toggle-btn eternal-wide">
+          <strong>POTERE ETERNO: OFF</strong>
+          <span style="font-size: 0.74rem;">Re Stregone: bonus +10 e +1 Minaccia/turno</span>
+        </button>
       </div>
+
+      <div id="eternal-power-actions" class="eternal-power-actions is-hidden"></div>
     </div>
 
     <div class="card" style="margin-top: 18px;">
@@ -186,7 +192,7 @@
   <em>Descent: Journeys in the Dark</em> e <em>The Road to Legend</em> sono marchi registrati di Fantasy Flight Publishing, Inc. Progetto fan-made non commerciale.
 </footer>
 
-<script type="module" src="js/ui.js?v=7"></script>
+<script type="module" src="js/ui.js?v=8"></script>
 <script>
   window.addEventListener("load", function () {
     if (window.location.protocol === "file:" && !window.__DESCENT_RTL_READY__) {

@@ -6,6 +6,13 @@ export const TOTAL_TOKEN_POOL = 49;
 export const HAND_CONVERSION_LIMIT = 8;
 export const CYCLE_CONQUEST_BONUS = 3;
 export const CLOSED_EYES_SPAWN_PENALTY = 15;
+export const BASE_INCOME_THREAT = 4;
+export const ETERNAL_POWER_START_BONUS = 10;
+export const ETERNAL_POWER_INCOME_BONUS = 1;
+
+export function getThreatIncome(state) {
+  return BASE_INCOME_THREAT + (state && state.eternalPower ? ETERNAL_POWER_INCOME_BONUS : 0);
+}
 
 export const DEFAULT_STATE = {
   turn: 1,
@@ -17,6 +24,8 @@ export const DEFAULT_STATE = {
   conquest: 0,
   eyesOpen: true,
   evilGenius: false,
+  eternalPower: false,
+  eternalPowerStartBonusClaimed: false,
   incomeCollectedThisTurn: false,
   pendingExcessConversion: null,
   lastConversionRoll: null,

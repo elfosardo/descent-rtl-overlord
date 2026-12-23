@@ -2,10 +2,12 @@ import {
   HAND_CONVERSION_LIMIT,
   CYCLE_CONQUEST_BONUS,
   CLOSED_EYES_SPAWN_PENALTY,
+  ETERNAL_POWER_START_BONUS,
+  getThreatIncome,
   CONVERSION_DECKS,
   REACTIONS
-} from "./rules.js?v=7";
-import { getState, saveState, pushUndoState, addLog } from "./state.js?v=7";
+} from "./rules.js?v=8";
+import { getState, saveState, pushUndoState, addLog } from "./state.js?v=8";
 
 function recycleDiscardIntoReserve(state, logMessage) {
   if (state.reserve === 0 && state.discard > 0) {
@@ -112,12 +114,53 @@ export function toggleGenius() {
   saveState();
 }
 
+export function toggleEternalPower() {
+  const state = getState();
+  pushUndoState("Cambia stato Potere Eterno");
+  state.eternalPower = !state.eternalPower;
+  let logMessage = "Potere Eterno DISATTIVATO: la rendita torna a +4 Minaccia.";
+  if (state.eternalPower) {
+    logMessage = state.eternalPowerStartBonusClaimed
+      ? "Potere Eterno (Re Stregone) ATTIVO: +1 Minaccia alla rendita; bonus iniziale già riscosso."
+      : "Potere Eterno (Re Stregone) ATTIVO: +1 Minaccia alla rendita; bonus iniziale +10 disponibile.";
+  }
+  addLog(logMessage, false);
+  saveState();
+}
+
+export function claimEternalPowerStartBonus() {
+  const state = getState();
+  if (!state.eternalPower) {
+    return { ok: false, error: "Potere Eterno non attivo." };
+  }
+  if (state.eternalPowerStartBonusClaimed) {
+    return { ok: false, error: "Bonus iniziale già riscosso per questo sotterraneo." };
+  }
+
+  pushUndoState("Riscuoti bonus iniziale Potere Eterno");
+  state.threat += ETERNAL_POWER_START_BONUS;
+  state.eternalPowerStartBonusClaimed = true;
+  addLog("Bonus inizio sotterraneo (Potere Eterno): +" + ETERNAL_POWER_START_BONUS + " Minaccia.", false);
+  saveState();
+  return { ok: true };
+}
+
+export function prepareNewDungeon() {
+  const state = getState();
+  if (!state.eternalPowerStartBonusClaimed) return;
+  pushUndoState("Prepara nuovo sotterraneo");
+  state.eternalPowerStartBonusClaimed = false;
+  addLog("Nuovo sotterraneo: bonus iniziale di Potere Eterno nuovamente disponibile.", false);
+  saveState();
+}
+
 export function collectIncome() {
   const state = getState();
   if (state.incomeCollectedThisTurn) return;
   pushUndoState("Incassa Rendita");
   const tokensToDraw = state.evilGenius ? 3 : 2;
-  state.threat += 4;
+  const threatIncome = getThreatIncome(state);
+  state.threat += threatIncome;
   state.incomeCollectedThisTurn = true;
 
   for (let i = 0; i < tokensToDraw; i++) {
@@ -134,7 +177,7 @@ export function collectIncome() {
       );
     }
   }
-  addLog("Rendita incassata: +4 Minaccia e +" + tokensToDraw + " Segnalini.", false);
+  addLog("Rendita incassata: +" + threatIncome + " Minaccia e +" + tokensToDraw + " Segnalini.", false);
   saveState();
 }
 
