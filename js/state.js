@@ -1,11 +1,11 @@
-import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js?v=7";
+import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js?v=8";
 import {
   DEFAULT_CAMPAIGN_STATE,
   DEFAULT_CITIES,
   DUNGEON_NAMES,
   createDefaultDungeons,
   getCampaignLevel
-} from "./campaign-data.js?v=7";
+} from "./campaign-data.js?v=8";
 
 function cloneDefaultCampaign() {
   return JSON.parse(JSON.stringify(DEFAULT_CAMPAIGN_STATE));
@@ -81,6 +81,8 @@ function mergeCampaign(rawCampaign) {
 function mergeLoadedState(parsed) {
   const merged = { ...cloneDefaultState(), ...parsed };
   merged.phase = normalizePhase(merged.phase);
+  merged.eternalPower = merged.eternalPower === true;
+  merged.eternalPowerStartBonusClaimed = merged.eternalPowerStartBonusClaimed === true;
   merged.campaign = mergeCampaign(parsed && parsed.campaign);
   if (!Array.isArray(merged.logs)) merged.logs = [];
   return merged;

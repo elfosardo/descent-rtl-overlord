@@ -154,6 +154,22 @@ button.warning:hover:not(:disabled) { background-color: var(--accent-gold); colo
 .toggle-btn.eyes-open { background: rgba(46, 160, 67, 0.18); border-color: var(--accent-green); color: #7ee787; }
 .toggle-btn.eyes-closed { background: rgba(217, 67, 67, 0.18); border-color: var(--accent-red); color: #ff9393; }
 .toggle-btn.genius-on { background: rgba(139, 92, 246, 0.2); border-color: var(--accent-purple); color: #c4b5fd; }
+.toggle-btn.eternal-wide { grid-column: 1 / -1; }
+.toggle-btn.eternal-power-on { background: rgba(229, 169, 60, 0.18); border-color: var(--accent-gold); color: #f6d58a; }
+
+.eternal-power-actions {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #16191f;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.eternal-power-actions .ep-note { font-size: 0.78rem; color: var(--text-muted); }
+.eternal-power-actions .ep-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.eternal-power-actions .ep-buttons button { flex: 1 1 140px; }
 
 .phase-nav { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 16px; }
 .phase-tab {
