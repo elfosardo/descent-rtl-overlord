@@ -85,6 +85,32 @@ button.warning:hover:not(:disabled) { background-color: var(--accent-gold); colo
   .container { grid-template-columns: 350px 1fr; align-items: start; }
 }
 
+#dungeon-view {
+  width: 100%;
+  max-width: none;
+}
+
+#dungeon-view .right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+@media (min-width: 900px) {
+  #dungeon-view {
+    grid-template-columns: clamp(280px, 22vw, 340px) minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1000px) {
+  #dungeon-view .right-col {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+}
+
 .card {
   background-color: var(--bg-card);
   border: 1px solid var(--border);

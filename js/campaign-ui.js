@@ -15,8 +15,8 @@ import {
   getCityConnections,
   findNextStepTowardNearestUnrazed,
   rollBlackPowerDie
-} from "./campaign-data.js?v=11";
-import { getState, saveState, pushUndoState, addLog } from "./state.js?v=11";
+} from "./campaign-data.js?v=14";
+import { getState, saveState, pushUndoState, addLog } from "./state.js?v=14";
 
 let selectedLocation = "Tamalir";
 let activeWeekStep = 1;
@@ -479,7 +479,7 @@ function renderSvgMap(c) {
 
   return (
     '<svg viewBox="0 0 1174 1600" class="terrinoth-svg" role="img" aria-label="Mappa della Campagna di Terrinoth">' +
-    '<image href="assets/mappa_top.jpeg?v=11" x="0" y="0" width="1174" height="1600" />' +
+    '<image href="assets/mappa_top.jpeg?v=14" x="0" y="0" width="1174" height="1600" />' +
     dungeonElements +
     cityElements +
     '</svg>'
