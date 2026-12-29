@@ -7,7 +7,7 @@ import {
   TACTICS,
   REACTIONS,
   getThreatIncome
-} from "./rules.js?v=10";
+} from "./rules.js?v=11";
 import {
   getState,
   getUndoStack,
@@ -17,12 +17,13 @@ import {
   resetState,
   exportState,
   importState
-} from "./state.js?v=10";
+} from "./state.js?v=11";
 import {
   drawTokens,
   spendHandToken,
   changeThreat,
   changeConquest,
+  changeHeroConquest,
   adjustPool,
   adjustDiscard,
   toggleEyes,
@@ -41,8 +42,8 @@ import {
   prevPhase,
   nextPhase,
   selectMonsterType
-} from "./actions.js?v=10";
-import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js?v=10";
+} from "./actions.js?v=11";
+import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js?v=11";
 
 let activeMode = "dungeon";
 
@@ -252,6 +253,8 @@ export function render() {
   document.getElementById("discard-val").textContent = state.discard;
   document.getElementById("conquest-counter").textContent = state.conquest;
   document.getElementById("conquest-val").textContent = state.conquest;
+  document.getElementById("hero-conquest-counter").textContent = state.heroConquest;
+  document.getElementById("hero-conquest-val").textContent = state.heroConquest;
   document.getElementById("phase-num-label").textContent = state.phase;
   document.getElementById("threat-income-sub").textContent = "Rendita: +" + getThreatIncome(state) + " / turno";
 
@@ -372,6 +375,8 @@ function bindEvents() {
   document.getElementById("discard-inc-btn").addEventListener("click", () => adjustDiscard(1));
   document.getElementById("conquest-dec-btn").addEventListener("click", () => changeConquest(-1));
   document.getElementById("conquest-inc-btn").addEventListener("click", () => changeConquest(1));
+  document.getElementById("hero-conquest-dec-btn").addEventListener("click", () => changeHeroConquest(-1));
+  document.getElementById("hero-conquest-inc-btn").addEventListener("click", () => changeHeroConquest(1));
 
   document.getElementById("eyes-btn").addEventListener("click", () => {
     const result = toggleEyes();

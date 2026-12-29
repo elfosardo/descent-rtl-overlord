@@ -15,8 +15,8 @@ import {
   getCityConnections,
   findNextStepTowardNearestUnrazed,
   rollBlackPowerDie
-} from "./campaign-data.js?v=10";
-import { getState, saveState, pushUndoState, addLog } from "./state.js?v=10";
+} from "./campaign-data.js?v=11";
+import { getState, saveState, pushUndoState, addLog } from "./state.js?v=11";
 
 let selectedLocation = "Tamalir";
 let activeWeekStep = 1;
@@ -479,7 +479,7 @@ function renderSvgMap(c) {
 
   return (
     '<svg viewBox="0 0 1174 1600" class="terrinoth-svg" role="img" aria-label="Mappa della Campagna di Terrinoth">' +
-    '<image href="assets/mappa_top.jpeg?v=10" x="0" y="0" width="1174" height="1600" />' +
+    '<image href="assets/mappa_top.jpeg?v=11" x="0" y="0" width="1174" height="1600" />' +
     dungeonElements +
     cityElements +
     '</svg>'
@@ -660,7 +660,8 @@ function renderCampaignSidebar(state) {
     '<span>Rase: <strong>' + razedCount + '/8</strong></span>' +
     '</div>' +
     '<div class="pool-bar"><span>Conquista SS: <strong style="color: var(--accent-gold);">' + state.conquest + '</strong></span>' +
-    '<span>Rendita Settimanale: <strong>+' + (1 + razedCount) + '</strong></span></div>' +
+    '<span>Conquista Eroi: <strong style="color: var(--accent-blue);">' + (state.heroConquest || 0) + '</strong></span></div>' +
+    '<div class="pool-bar"><span>Rendita Settimanale: <strong>+' + (1 + razedCount) + '</strong></span></div>' +
     '</div>' +
     '<div class="card" style="margin-top: 18px;">' +
     '<div class="card-title"><span>Dungeon su Mappa</span>' +

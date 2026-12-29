@@ -6,8 +6,8 @@ import {
   getThreatIncome,
   CONVERSION_DECKS,
   REACTIONS
-} from "./rules.js?v=10";
-import { getState, saveState, pushUndoState, addLog } from "./state.js?v=10";
+} from "./rules.js?v=11";
+import { getState, saveState, pushUndoState, addLog } from "./state.js?v=11";
 
 function recycleDiscardIntoReserve(state, logMessage) {
   if (state.reserve === 0 && state.discard > 0) {
@@ -76,6 +76,19 @@ export function changeConquest(delta) {
   if (state.conquest + delta < 0) return;
   pushUndoState("Conquista SS " + (delta >= 0 ? "+" + delta : delta));
   state.conquest += delta;
+  saveState();
+}
+
+export function changeHeroConquest(delta) {
+  const state = getState();
+  const step = Math.trunc(Number(delta) || 0);
+  if (!step) return;
+  const current = Math.max(0, Math.floor(Number(state.heroConquest) || 0));
+  const next = Math.max(0, current + step);
+  if (next === current) return;
+  pushUndoState("Conquista Eroi " + (next >= current ? "+" + (next - current) : next - current));
+  state.heroConquest = next;
+  addLog("Punti Conquista Eroi: " + (next >= current ? "+" + (next - current) : next - current) + " (totale " + next + ").", false);
   saveState();
 }
 
