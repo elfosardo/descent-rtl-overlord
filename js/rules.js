@@ -38,8 +38,8 @@ export const PHASE_NAMES = [
   "2. Rendita",
   "3. Eccesso",
   "4. Eventi",
-  "5. Spawn",
-  "6. Potere",
+  "5. Potere",
+  "6. Spawn",
   "7. Mostri"
 ];
 
