@@ -7,7 +7,7 @@ import {
   TACTICS,
   REACTIONS,
   getThreatIncome
-} from "./rules.js?v=8";
+} from "./rules.js?v=9";
 import {
   getState,
   getUndoStack,
@@ -17,7 +17,7 @@ import {
   resetState,
   exportState,
   importState
-} from "./state.js?v=8";
+} from "./state.js?v=9";
 import {
   drawTokens,
   spendHandToken,
@@ -40,8 +40,8 @@ import {
   prevPhase,
   nextPhase,
   selectMonsterType
-} from "./actions.js?v=8";
-import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js?v=8";
+} from "./actions.js?v=9";
+import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js?v=9";
 
 let activeMode = "dungeon";
 
@@ -155,10 +155,27 @@ function renderPhaseBody(state) {
   }
 
   if (state.phase === 5) {
+    const powerReady = (state.threat >= 16 && state.hand >= 1) || (state.threat >= 10 && state.hand >= 4);
+    const charmReady = (state.threat >= 8 && state.hand >= 1) || (state.threat >= 2 && state.hand >= 4);
+    container.innerHTML =
+      '<div class="phase-header"><h2>Fase 5: Potere &amp; Seduzione Oscura</h2><span class="badge ' +
+      (powerReady || charmReady ? "badge-yes" : "badge-no") + '">' +
+      (powerReady ? "Potere Pronto" : (charmReady ? "Seduzione Pronta" : "Sotto Soglia")) + '</span></div>' +
+      '<div class="rule-box"><ul>' +
+      '<li><strong>Carta Potere:</strong> Se limite campagna non raggiunto (Rame 1 / Argento 2 / Oro 3) e (Minaccia &ge; 16 + &ge; 1 Segn.) OPPURE (Minaccia &ge; 10 + &ge; 4 Segn.) &rarr; Pesca dal mazzo <strong>POTERE</strong>.</li>' +
+      '<li><strong>Seduzione Oscura (Dark Charm):</strong> Se almeno un Eroe ha <strong>PF &lt; 50%</strong> e (Minaccia &ge; 8 + &ge; 1 Segn.) OPPURE (Minaccia &ge; 2 + &ge; 4 Segn.) &rarr; Pesca per attivare <em>Seduzione Oscura</em> sull\'Eroe ferito.</li>' +
+      '</ul></div><div class="action-row"><label for="power-cost-input" style="font-size:0.85rem;">Costo carta:</label>' +
+      '<input type="number" id="power-cost-input" class="inline-input" value="3" min="0" max="20">' +
+      '<button class="primary" data-action="resolve-power">Paga Potere</button>' +
+      '<button class="warning" data-action="resolve-charm">Paga Seduzione Oscura</button></div>';
+    return;
+  }
+
+  if (state.phase === 6) {
     const triggered = state.eyesOpen || state.threat >= 20 || (state.threat >= 13 && state.hand >= 4);
     const penalty = state.eyesOpen ? 0 : CLOSED_EYES_SPAWN_PENALTY;
     container.innerHTML =
-      '<div class="phase-header"><h2>Fase 5: Verifica Evocazione (Spawn Check)</h2><span class="badge ' +
+      '<div class="phase-header"><h2>Fase 6: Verifica Evocazione (Spawn Check)</h2><span class="badge ' +
       (triggered ? "badge-yes" : "badge-no") + '">' + (triggered ? "Verifica Richiesta" : "Nessuno Spawn") + '</span></div>' +
       '<div class="rule-box ' + (!state.eyesOpen ? "danger" : "") + '">' +
       '<p><strong>Condizioni di Innesco (almeno una):</strong> Occhi APERTI <strong>OPPURE</strong> Minaccia &ge; 20 <strong>OPPURE</strong> (Minaccia &ge; 13 e &ge; 4 Segnalini).</p><ul>' +
@@ -169,23 +186,6 @@ function renderPhaseBody(state) {
       '<span style="font-size:0.82rem; color: var(--text-muted);">' +
       (penalty > 0 ? "(+15 auto = Totale costo + 15)" : "(+0 Occhi Aperti)") +
       '</span><button class="success" data-action="resolve-spawn">Risolvi Evocazione &amp; Chiudi Occhi</button></div>';
-    return;
-  }
-
-  if (state.phase === 6) {
-    const powerReady = (state.threat >= 16 && state.hand >= 1) || (state.threat >= 10 && state.hand >= 4);
-    const charmReady = (state.threat >= 8 && state.hand >= 1) || (state.threat >= 2 && state.hand >= 4);
-    container.innerHTML =
-      '<div class="phase-header"><h2>Fase 6: Potere &amp; Seduzione Oscura</h2><span class="badge ' +
-      (powerReady || charmReady ? "badge-yes" : "badge-no") + '">' +
-      (powerReady ? "Potere Pronto" : (charmReady ? "Seduzione Pronta" : "Sotto Soglia")) + '</span></div>' +
-      '<div class="rule-box"><ul>' +
-      '<li><strong>Carta Potere:</strong> Se limite campagna non raggiunto (Rame 1 / Argento 2 / Oro 3) e (Minaccia &ge; 16 + &ge; 1 Segn.) OPPURE (Minaccia &ge; 10 + &ge; 4 Segn.) &rarr; Pesca dal mazzo <strong>POTERE</strong>.</li>' +
-      '<li><strong>Seduzione Oscura (Dark Charm):</strong> Se almeno un Eroe ha <strong>PF &lt; 50%</strong> e (Minaccia &ge; 8 + &ge; 1 Segn.) OPPURE (Minaccia &ge; 2 + &ge; 4 Segn.) &rarr; Pesca per attivare <em>Seduzione Oscura</em> sull\'Eroe ferito.</li>' +
-      '</ul></div><div class="action-row"><label for="power-cost-input" style="font-size:0.85rem;">Costo carta:</label>' +
-      '<input type="number" id="power-cost-input" class="inline-input" value="3" min="0" max="20">' +
-      '<button class="primary" data-action="resolve-power">Paga Potere</button>' +
-      '<button class="warning" data-action="resolve-charm">Paga Seduzione Oscura</button></div>';
     return;
   }
 

@@ -6,8 +6,8 @@ import {
   getThreatIncome,
   CONVERSION_DECKS,
   REACTIONS
-} from "./rules.js?v=8";
-import { getState, saveState, pushUndoState, addLog } from "./state.js?v=8";
+} from "./rules.js?v=9";
+import { getState, saveState, pushUndoState, addLog } from "./state.js?v=9";
 
 function recycleDiscardIntoReserve(state, logMessage) {
   if (state.reserve === 0 && state.discard > 0) {
