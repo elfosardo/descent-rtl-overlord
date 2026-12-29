@@ -22,6 +22,7 @@ export const DEFAULT_STATE = {
   reserve: 46,
   discard: 0,
   conquest: 0,
+  heroConquest: 0,
   eyesOpen: true,
   evilGenius: false,
   eternalPower: false,

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Descent RTL — Assistente Signore Supremo (v0.22)</title>
-  <link rel="stylesheet" href="css/styles.css?v=10">
+  <link rel="stylesheet" href="css/styles.css?v=11">
 </head>
 <body>
 
@@ -33,7 +33,10 @@
     <div class="card">
       <div class="card-title">
         <span>Risorse Sotterraneo</span>
-        <span id="conquest-badge" class="badge badge-warn">Conquista SS: <span id="conquest-val">0</span></span>
+        <span style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+          <span id="conquest-badge" class="badge badge-warn">Conquista SS: <span id="conquest-val">0</span></span>
+          <span id="hero-conquest-badge" class="badge badge-yes">Conquista Eroi: <span id="hero-conquest-val">0</span></span>
+        </span>
       </div>
 
       <div class="resource-row">
@@ -93,6 +96,18 @@
           <button id="conquest-dec-btn" class="btn-circle">−</button>
           <span class="counter-val" id="conquest-counter">0</span>
           <button id="conquest-inc-btn" class="btn-circle">+</button>
+        </div>
+      </div>
+
+      <div class="resource-row">
+        <div class="resource-info">
+          <span class="resource-label">Punti Conquista Eroi</span>
+          <span class="resource-sub">Contatore manuale</span>
+        </div>
+        <div class="counter-controls">
+          <button id="hero-conquest-dec-btn" class="btn-circle">−</button>
+          <span class="counter-val" id="hero-conquest-counter" style="color: var(--accent-blue);">0</span>
+          <button id="hero-conquest-inc-btn" class="btn-circle">+</button>
         </div>
       </div>
 
@@ -192,7 +207,7 @@
   <em>Descent: Journeys in the Dark</em> e <em>The Road to Legend</em> sono marchi registrati di Fantasy Flight Publishing, Inc. Progetto fan-made non commerciale.
 </footer>
 
-<script type="module" src="js/ui.js?v=10"></script>
+<script type="module" src="js/ui.js?v=11"></script>
 <script>
   window.addEventListener("load", function () {
     if (window.location.protocol === "file:" && !window.__DESCENT_RTL_READY__) {
