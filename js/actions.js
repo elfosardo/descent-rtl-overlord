@@ -1,13 +1,13 @@
 import {
   HAND_CONVERSION_LIMIT,
   CYCLE_CONQUEST_BONUS,
-  CLOSED_EYES_SPAWN_PENALTY,
+  REOPEN_EYES_COST,
   ETERNAL_POWER_START_BONUS,
   getThreatIncome,
   CONVERSION_DECKS,
   REACTIONS
-} from "./rules.js?v=9";
-import { getState, saveState, pushUndoState, addLog } from "./state.js?v=9";
+} from "./rules.js?v=10";
+import { getState, saveState, pushUndoState, addLog } from "./state.js?v=10";
 
 function recycleDiscardIntoReserve(state, logMessage) {
   if (state.reserve === 0 && state.discard > 0) {
@@ -100,10 +100,34 @@ export function adjustDiscard(delta) {
 
 export function toggleEyes() {
   const state = getState();
-  pushUndoState("Cambia stato Occhi");
-  state.eyesOpen = !state.eyesOpen;
-  addLog("Occhi del Signore Supremo impostati su: " + (state.eyesOpen ? "APERTI" : "CHIUSI") + ".", false);
+  if (!state.eyesOpen) {
+    return reopenEyes();
+  }
+  pushUndoState("Chiudi Occhi");
+  state.eyesOpen = false;
+  addLog("Occhi del Signore Supremo CHIUSI: non può evocare finché non li riapre.", false);
   saveState();
+  return { ok: true };
+}
+
+export function reopenEyes() {
+  const state = getState();
+  if (state.eyesOpen) {
+    return { ok: false, error: "Gli Occhi sono già aperti." };
+  }
+  if (state.threat < REOPEN_EYES_COST) {
+    return {
+      ok: false,
+      error: "Minaccia insufficiente! Servono " + REOPEN_EYES_COST + " punti Minaccia per riaprire gli Occhi."
+    };
+  }
+
+  pushUndoState("Riapri Occhi");
+  state.threat -= REOPEN_EYES_COST;
+  state.eyesOpen = true;
+  addLog("Occhi riaperti: pagati " + REOPEN_EYES_COST + " Minaccia.", false);
+  saveState();
+  return { ok: true };
 }
 
 export function toggleGenius() {
@@ -217,9 +241,14 @@ export function applyExcessConversion(cardCostInput = 0) {
 
 export function resolveSpawn(baseCostInput = 0) {
   const state = getState();
+  if (!state.eyesOpen) {
+    return {
+      ok: false,
+      error: "Occhi chiusi: non puoi evocare. Riapri gli Occhi pagando " + REOPEN_EYES_COST + " Minaccia."
+    };
+  }
   const baseCost = Math.max(0, parseInt(baseCostInput, 10) || 0);
-  const penalty = state.eyesOpen ? 0 : CLOSED_EYES_SPAWN_PENALTY;
-  const totalThreatCost = baseCost + penalty;
+  const totalThreatCost = baseCost;
 
   if (state.threat < totalThreatCost) {
     return {

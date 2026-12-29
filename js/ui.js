@@ -1,13 +1,13 @@
 import {
   TOTAL_TOKEN_POOL,
   HAND_CONVERSION_LIMIT,
-  CLOSED_EYES_SPAWN_PENALTY,
+  REOPEN_EYES_COST,
   PHASE_NAMES,
   MONSTER_TABS,
   TACTICS,
   REACTIONS,
   getThreatIncome
-} from "./rules.js?v=9";
+} from "./rules.js?v=10";
 import {
   getState,
   getUndoStack,
@@ -17,7 +17,7 @@ import {
   resetState,
   exportState,
   importState
-} from "./state.js?v=9";
+} from "./state.js?v=10";
 import {
   drawTokens,
   spendHandToken,
@@ -26,6 +26,7 @@ import {
   adjustPool,
   adjustDiscard,
   toggleEyes,
+  reopenEyes,
   toggleGenius,
   toggleEternalPower,
   claimEternalPowerStartBonus,
@@ -40,8 +41,8 @@ import {
   prevPhase,
   nextPhase,
   selectMonsterType
-} from "./actions.js?v=9";
-import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js?v=9";
+} from "./actions.js?v=10";
+import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js?v=10";
 
 let activeMode = "dungeon";
 
@@ -172,20 +173,32 @@ function renderPhaseBody(state) {
   }
 
   if (state.phase === 6) {
-    const triggered = state.eyesOpen || state.threat >= 20 || (state.threat >= 13 && state.hand >= 4);
-    const penalty = state.eyesOpen ? 0 : CLOSED_EYES_SPAWN_PENALTY;
+    if (!state.eyesOpen) {
+      const canReopen = state.threat >= REOPEN_EYES_COST;
+      container.innerHTML =
+        '<div class="phase-header"><h2>Fase 6: Verifica Evocazione (Spawn Check)</h2><span class="badge badge-warn">Occhi Chiusi</span></div>' +
+        '<div class="rule-box danger">' +
+        '<p><strong>Occhi CHIUSI:</strong> il Signore Supremo <strong>non può evocare</strong>.</p><ul>' +
+        '<li>Per tornare a evocare deve prima <strong>riaprire gli Occhi</strong> pagando <strong>' + REOPEN_EYES_COST + ' Minaccia</strong>.</li>' +
+        '<li>Minaccia attuale: <strong>' + state.threat + '</strong>.</li>' +
+        '</ul></div><div class="action-row">' +
+        '<button class="warning" data-action="reopen-eyes" ' + (canReopen ? "" : "disabled") + '>Riapri Occhi (−' + REOPEN_EYES_COST + ' Minaccia)</button>' +
+        (canReopen ? "" : '<span style="font-size:0.82rem; color: var(--text-muted);">Servono almeno ' + REOPEN_EYES_COST + ' Minaccia.</span>') +
+        '</div>';
+      return;
+    }
+
+    const triggered = state.threat >= 20 || (state.threat >= 13 && state.hand >= 4);
     container.innerHTML =
       '<div class="phase-header"><h2>Fase 6: Verifica Evocazione (Spawn Check)</h2><span class="badge ' +
       (triggered ? "badge-yes" : "badge-no") + '">' + (triggered ? "Verifica Richiesta" : "Nessuno Spawn") + '</span></div>' +
-      '<div class="rule-box ' + (!state.eyesOpen ? "danger" : "") + '">' +
+      '<div class="rule-box">' +
       '<p><strong>Condizioni di Innesco (almeno una):</strong> Occhi APERTI <strong>OPPURE</strong> Minaccia &ge; 20 <strong>OPPURE</strong> (Minaccia &ge; 13 e &ge; 4 Segnalini).</p><ul>' +
-      '<li><strong>Stato Occhi Attuale:</strong> ' + (state.eyesOpen ? "APERTI (nessun malus)" : "<strong>CHIUSI (+15 Minaccia al costo della carta!)</strong>") + '</li>' +
+      '<li><strong>Stato Occhi Attuale:</strong> APERTI (puoi evocare)</li>' +
       '<li><strong>Priorità Posizionamento:</strong> 1. Attacco Immediato &rarr; 2. Pressione sull\'Eroe più debole &rarr; 3. Blocco Rune/Passaggi.</li>' +
       '</ul></div><div class="action-row"><label for="spawn-cost-input" style="font-size:0.85rem;">Costo carta Evocazione:</label>' +
       '<input type="number" id="spawn-cost-input" class="inline-input" value="4" min="0" max="30">' +
-      '<span style="font-size:0.82rem; color: var(--text-muted);">' +
-      (penalty > 0 ? "(+15 auto = Totale costo + 15)" : "(+0 Occhi Aperti)") +
-      '</span><button class="success" data-action="resolve-spawn">Risolvi Evocazione &amp; Chiudi Occhi</button></div>';
+      '<button class="success" data-action="resolve-spawn">Risolvi Evocazione &amp; Chiudi Occhi</button></div>';
     return;
   }
 
@@ -265,10 +278,10 @@ export function render() {
   const eyesBtn = document.getElementById("eyes-btn");
   if (state.eyesOpen) {
     eyesBtn.className = "toggle-btn eyes-open";
-    eyesBtn.innerHTML = '<strong>OCCHI: APERTI</strong><span style="font-size:0.74rem;">Spawn senza sovrapprezzo</span>';
+    eyesBtn.innerHTML = '<strong>OCCHI: APERTI</strong><span style="font-size:0.74rem;">Puoi evocare</span>';
   } else {
     eyesBtn.className = "toggle-btn eyes-closed";
-    eyesBtn.innerHTML = '<strong>OCCHI: CHIUSI</strong><span style="font-size:0.74rem;">+15 Minaccia allo Spawn</span>';
+    eyesBtn.innerHTML = '<strong>OCCHI: CHIUSI</strong><span style="font-size:0.74rem;">Non puoi evocare · Riapri con ' + REOPEN_EYES_COST + ' Minaccia</span>';
   }
 
   const geniusBtn = document.getElementById("genius-btn");
@@ -360,7 +373,10 @@ function bindEvents() {
   document.getElementById("conquest-dec-btn").addEventListener("click", () => changeConquest(-1));
   document.getElementById("conquest-inc-btn").addEventListener("click", () => changeConquest(1));
 
-  document.getElementById("eyes-btn").addEventListener("click", toggleEyes);
+  document.getElementById("eyes-btn").addEventListener("click", () => {
+    const result = toggleEyes();
+    if (result && !result.ok && result.error) alert(result.error);
+  });
   document.getElementById("genius-btn").addEventListener("click", toggleGenius);
   document.getElementById("eternal-power-btn").addEventListener("click", toggleEternalPower);
   document.getElementById("eternal-power-actions").addEventListener("click", (e) => {
@@ -407,6 +423,9 @@ function bindEvents() {
     } else if (action === "resolve-spawn") {
       const input = document.getElementById("spawn-cost-input");
       const result = resolveSpawn(input ? input.value : "0");
+      if (!result.ok && result.error) alert(result.error);
+    } else if (action === "reopen-eyes") {
+      const result = reopenEyes();
       if (!result.ok && result.error) alert(result.error);
     } else if (action === "resolve-power" || action === "resolve-charm") {
       const input = document.getElementById("power-cost-input");
