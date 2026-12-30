@@ -80,7 +80,7 @@ export const DEFAULT_CAMPAIGN_STATE = {
   combinedXP: 0,
   campaignLevel: "Copper",
   partyLocation: "Tamalir",
-  overlordKeep: "Forge",
+  overlordKeep: "Rocce Spezzate",
   overlordXP: 0,
   lieutenants: [],
   cities: DEFAULT_CITIES,
@@ -226,7 +226,7 @@ export function getCityConnections(locationName) {
     }));
 }
 
-export function findNextStepTowardNearestUnrazed(fromLocation, cities, overlordKeep = "Forge") {
+export function findNextStepTowardNearestUnrazed(fromLocation, cities, overlordKeep = "Rocce Spezzate") {
   const findNearest = (allowKeepTarget) => {
     const queue = [[fromLocation]];
     const visited = new Set([fromLocation]);

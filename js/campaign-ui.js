@@ -15,8 +15,8 @@ import {
   getCityConnections,
   findNextStepTowardNearestUnrazed,
   rollBlackPowerDie
-} from "./campaign-data.js?v=26";
-import { getState, saveState, pushUndoState, addLog } from "./state.js?v=26";
+} from "./campaign-data.js?v=27";
+import { getState, saveState, pushUndoState, addLog } from "./state.js?v=27";
 
 let selectedLocation = "Tamalir";
 let activeWeekStep = 1;
@@ -50,13 +50,13 @@ export function moveHeroParty(locationName) {
   saveState();
 }
 
-export function setOverlordKeep(cityName) {
+export function setOverlordKeep(dungeonName) {
   const state = getState();
-  if (!state.campaign.cities[cityName]) return;
-  if (state.campaign.overlordKeep === cityName) return;
-  pushUndoState("Imposta Roccaforte a " + cityName);
-  state.campaign.overlordKeep = cityName;
-  addLog("Roccaforte del Signore Supremo spostata a " + cityName + ".", false);
+  if (!state.campaign.dungeons[dungeonName]) return;
+  if (state.campaign.overlordKeep === dungeonName) return;
+  pushUndoState("Imposta Roccaforte a " + dungeonName);
+  state.campaign.overlordKeep = dungeonName;
+  addLog("Roccaforte del Signore Supremo spostata a " + dungeonName + ".", false);
   saveState();
 }
 
@@ -370,6 +370,7 @@ function renderSvgMap(c) {
     const dState = c.dungeons[name] || { status: "unexplored", tier: null };
     const isSelected = selectedLocation === name;
     const isPartyHere = c.partyLocation === name;
+    const isKeepHere = c.overlordKeep === name;
     const ltsHere = c.lieutenants.filter((lt) => lt.location === name);
 
     const statusRing = dState.status === "active"
@@ -406,6 +407,13 @@ function renderSvgMap(c) {
         '</g>'
       : "";
 
+    const keepMarker = isKeepHere
+      ? '<g transform="translate(' + def.x + ',' + (def.y - 40) + ')">' +
+        '<rect x="-24" y="-11" width="48" height="22" rx="6" fill="#4c1d95" stroke="#ddd6fe" stroke-width="1.8" />' +
+        '<text x="0" y="4" text-anchor="middle" font-size="12" fill="#f5f3ff" font-weight="800">KEEP</text>' +
+        '</g>'
+      : "";
+
     return (
       '<g class="map-city-node" data-location="' + name + '">' +
       '<title>' + name + '</title>' +
@@ -414,6 +422,7 @@ function renderSvgMap(c) {
       clearedBadge +
       rumorBadge +
       partyMarker +
+      keepMarker +
       ltMarker +
       '</g>'
     );
@@ -424,7 +433,6 @@ function renderSvgMap(c) {
     const city = c.cities[name];
     const isSelected = selectedLocation === name;
     const isPartyHere = c.partyLocation === name;
-    const isKeepHere = c.overlordKeep === name;
     const ltsHere = c.lieutenants.filter((lt) => lt.location === name);
     const siegeCritical = !city.razed && city.siege >= city.defense;
 
@@ -442,13 +450,6 @@ function renderSvgMap(c) {
       ? '<g transform="translate(' + (coord.x - 44) + ',' + (coord.y - 58) + ')">' +
         '<rect x="-24" y="-12" width="48" height="24" rx="6" fill="#2563eb" stroke="#bfdbfe" stroke-width="2" />' +
         '<text x="0" y="4.5" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="800">EROI</text>' +
-        '</g>'
-      : "";
-
-    const keepMarker = isKeepHere
-      ? '<g transform="translate(' + (coord.x + 44) + ',' + (coord.y - 58) + ')">' +
-        '<rect x="-24" y="-12" width="48" height="24" rx="6" fill="#4c1d95" stroke="#ddd6fe" stroke-width="2" />' +
-        '<text x="0" y="4.5" text-anchor="middle" font-size="12.5" fill="#f5f3ff" font-weight="800">KEEP</text>' +
         '</g>'
       : "";
 
@@ -471,7 +472,6 @@ function renderSvgMap(c) {
       '<rect x="' + (coord.x - 32) + '" y="' + (coord.y + 54) + '" width="64" height="22" rx="10" fill="' + badgeFill + '" stroke="' + badgeStroke + '" stroke-width="1.8" />' +
       '<text x="' + coord.x + '" y="' + (coord.y + 69) + '" text-anchor="middle" font-size="12.5" font-weight="800" fill="#f8fafc">' + badgeText + '</text>' +
       partyMarker +
-      keepMarker +
       ltMarker +
       '</g>'
     );
@@ -479,7 +479,7 @@ function renderSvgMap(c) {
 
   return (
     '<svg viewBox="0 0 1174 1600" class="terrinoth-svg" role="img" aria-label="Mappa della Campagna di Terrinoth">' +
-    '<image href="assets/mappa_top.jpeg?v=26" x="0" y="0" width="1174" height="1600" />' +
+    '<image href="assets/mappa_top.jpeg?v=27" x="0" y="0" width="1174" height="1600" />' +
     dungeonElements +
     cityElements +
     '</svg>'
@@ -507,7 +507,6 @@ function renderLocationInspector(c) {
     const city = c.cities[selectedLocation];
     const meta = CITY_COORDS[selectedLocation];
     const special = CITY_SPECIALS[selectedLocation];
-    const isKeepHere = c.overlordKeep === selectedLocation;
     const canRollSiege = !city.razed && city.siege >= city.defense;
 
     return (
@@ -524,9 +523,6 @@ function renderLocationInspector(c) {
       '<div class="action-row">' +
       '<button class="primary" data-camp-action="move-party" data-city="' + selectedLocation + '" ' + (isPartyHere ? "disabled" : "") + '>' +
       (isPartyHere ? "✓ Eroi già qui" : "Sposta Gruppo Eroi qui") +
-      '</button>' +
-      '<button data-camp-action="set-keep" data-city="' + selectedLocation + '" ' + (isKeepHere ? "disabled" : "") + '>' +
-      (isKeepHere ? "✓ Roccaforte SS" : "Imposta Roccaforte SS") +
       '</button>' +
       '</div>' +
       '<div class="resource-row" style="margin-top: 12px;">' +
@@ -552,6 +548,7 @@ function renderLocationInspector(c) {
 
   const def = DUNGEON_DEFINITIONS[selectedLocation];
   const dState = c.dungeons[selectedLocation] || { status: "unexplored", tier: null };
+  const isKeepHere = c.overlordKeep === selectedLocation;
   const kindLabel = def.kind === "skull"
     ? "Tana Teschio / Avatar"
     : (def.kind === "sanctuary" ? "Santuario / Addestramento" : "Dungeon");
@@ -573,6 +570,9 @@ function renderLocationInspector(c) {
     '<div class="action-row">' +
     '<button class="primary" data-camp-action="move-party" data-city="' + selectedLocation + '" ' + (isPartyHere ? "disabled" : "") + '>' +
     (isPartyHere ? "✓ Eroi già qui" : "Sposta Gruppo Eroi qui") +
+    '</button>' +
+    '<button data-camp-action="set-keep" data-location="' + selectedLocation + '" ' + (isKeepHere ? "disabled" : "") + '>' +
+    (isKeepHere ? "✓ Roccaforte SS" : "Imposta Roccaforte SS") +
     '</button>' +
     '</div>' +
     '<div class="action-row">' +
@@ -793,7 +793,7 @@ export function initCampaignUI() {
     if (action === "move-party") {
       moveHeroParty(actionBtn.dataset.city);
     } else if (action === "set-keep") {
-      setOverlordKeep(actionBtn.dataset.city);
+      setOverlordKeep(actionBtn.dataset.location || actionBtn.dataset.city);
     } else if (action === "siege-dec") {
       adjustCitySiege(actionBtn.dataset.city, -1);
     } else if (action === "siege-inc") {
