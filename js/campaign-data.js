@@ -46,7 +46,7 @@ export const DUNGEON_DEFINITIONS = {
   "Boschi Pensili": { kind: "dungeon", x: 558, y: 602, region: "Altopiano Centrale" },
   "La Valle delle Anime": { kind: "skull", x: 763, y: 545, region: "Monti Dunwarr" },
   "Rocce Spezzate": { kind: "dungeon", x: 848, y: 672, region: "Monti Dunwarr" },
-  "L'Abisso Senza Fine": { kind: "dungeon", x: 1084, y: 740, region: "Estremo Oriente" },
+  "Abisso Senza Fine": { kind: "dungeon", x: 1084, y: 740, region: "Estremo Oriente" },
   "Palude Alanera": { kind: "dungeon", x: 306, y: 924, region: "Bassopiano Occidentale" },
   "Fiume Eco Rosso": { kind: "dungeon", x: 534, y: 797, region: "Fiume Eco Rosso" },
   "Strada Maestra di Thelsvan": { kind: "dungeon", x: 531, y: 1000, region: "Pianure Centrali" },
@@ -70,7 +70,7 @@ export const DUNGEON_NAMES = Object.keys(DUNGEON_DEFINITIONS);
 export function createDefaultDungeons() {
   const result = {};
   DUNGEON_NAMES.forEach((name) => {
-    result[name] = { status: "unexplored", destroyed: false };
+    result[name] = { status: "unexplored", voiceActive: false, destroyed: false };
   });
   return result;
 }
@@ -122,8 +122,8 @@ export const TERRINOTH_TRAILS = [
   { from: "Fiume del Sonno", to: "Colline dei Giganti Ululanti", type: "river", weeks: 1 },
   { from: "Colline dei Giganti Ululanti", to: "Foresta Sussurrante", type: "hazard", weeks: 1 },
   { from: "Colline dei Giganti Ululanti", to: "Le Rapide dello Sciocco", type: "river", weeks: 1 },
-  { from: "Le Rapide dello Sciocco", to: "L'Abisso Senza Fine", type: "river", weeks: 1 },
-  { from: "Foresta Sussurrante", to: "L'Abisso Senza Fine", type: "road", weeks: 2 },
+  { from: "Le Rapide dello Sciocco", to: "Abisso Senza Fine", type: "river", weeks: 1 },
+  { from: "Foresta Sussurrante", to: "Abisso Senza Fine", type: "road", weeks: 2 },
 
   { from: "Greyhaven", to: "Pianure del Cancello Rubino", type: "road", weeks: 1 },
   { from: "Greyhaven", to: "Cime d'Ombra", type: "river", weeks: 1 },
@@ -134,7 +134,7 @@ export const TERRINOTH_TRAILS = [
   { from: "Boschi Pensili", to: "Forge", type: "road", weeks: 2 },
   { from: "La Valle delle Anime", to: "Forge", type: "road", weeks: 1 },
   { from: "Forge", to: "Rocce Spezzate", type: "road", weeks: 1 },
-  { from: "Rocce Spezzate", to: "L'Abisso Senza Fine", type: "hazard", weeks: 2 },
+  { from: "Rocce Spezzate", to: "Abisso Senza Fine", type: "hazard", weeks: 2 },
 
   { from: "Nerekhall", to: "Palude Sacra di Bator", type: "river", weeks: 1 },
   { from: "Fiume Coda di Fiamma", to: "Foresta Starfall", type: "road", weeks: 1 },

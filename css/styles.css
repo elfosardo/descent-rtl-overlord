@@ -282,10 +282,24 @@ button.warning:disabled {
 .badge-warn { background: rgba(229, 169, 60, 0.2); color: var(--accent-gold); border: 1px solid var(--accent-gold); }
 .badge-info { background: rgba(59, 130, 246, 0.2); color: #93c5fd; border: 1px solid var(--accent-blue); }
 
-.campaign-bottom-card { grid-column: 1 / -1; min-width: 0; }
+.campaign-bottom-card {
+  grid-column: 1 / -1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
 .dungeon-list-grid {
-  columns: 3 310px;
-  column-gap: 8px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.dungeon-list-column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 0;
+  min-width: 0;
 }
 .dungeon-list-row {
   display: flex;
@@ -293,9 +307,6 @@ button.warning:disabled {
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  margin-bottom: 8px;
-  break-inside: avoid;
-  -webkit-column-break-inside: avoid;
   text-align: left;
   background-color: var(--bg-panel);
   border: 1px solid var(--border);
@@ -304,12 +315,24 @@ button.warning:disabled {
   color: var(--text-main);
   cursor: pointer;
 }
+@media (max-width: 760px) {
+  .dungeon-list-grid { flex-direction: column; }
+  .dungeon-list-column { width: 100%; }
+}
 .dungeon-list-row:hover { border-color: var(--accent-gold); }
 .dungeon-list-row.is-selected { border-color: var(--accent-gold); box-shadow: 0 0 0 1px var(--accent-gold); }
+.dungeon-list-row.is-keep {
+  border-color: var(--accent-red);
+  background-color: rgba(217, 67, 67, 0.12);
+  box-shadow: inset 3px 0 0 var(--accent-red);
+}
+.dungeon-list-row.is-keep.is-selected {
+  box-shadow: inset 3px 0 0 var(--accent-red), 0 0 0 1px var(--accent-gold);
+}
 .dungeon-list-main { display: flex; flex-direction: column; min-width: 0; }
 .dungeon-list-name { font-size: 0.84rem; font-weight: 600; }
 .dungeon-list-meta { font-size: 0.7rem; color: var(--text-muted); }
-.dungeon-list-badges { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.dungeon-list-badges { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px; flex-shrink: 0; }
 .dungeon-list-badges .badge { white-space: nowrap; }
 
 .rule-box {

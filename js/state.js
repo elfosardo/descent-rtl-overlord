@@ -1,4 +1,4 @@
-import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js?v=34";
+import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js?v=41";
 import {
   DEFAULT_CAMPAIGN_STATE,
   DEFAULT_CITIES,
@@ -6,7 +6,7 @@ import {
   createDefaultDungeons,
   getCampaignLevel,
   getCampaignTotalXP
-} from "./campaign-data.js?v=34";
+} from "./campaign-data.js?v=41";
 
 function cloneDefaultCampaign() {
   return JSON.parse(JSON.stringify(DEFAULT_CAMPAIGN_STATE));
@@ -43,15 +43,23 @@ function mergeCampaign(rawCampaign) {
 
   const mergedDungeons = createDefaultDungeons();
   const rawDungeons = rawCampaign.dungeons && typeof rawCampaign.dungeons === "object" ? rawCampaign.dungeons : {};
-  const validStatuses = new Set(["unexplored", "visited", "active", "cleared"]);
+  const validStatuses = new Set(["unexplored", "visited", "inaccessible", "cleared"]);
   DUNGEON_NAMES.forEach((name) => {
-    const rawDungeon = rawDungeons[name] && typeof rawDungeons[name] === "object" ? rawDungeons[name] : {};
+    const legacyName = name === "Abisso Senza Fine" ? "L'Abisso Senza Fine" : null;
+    const rawMatch = rawDungeons[name] !== undefined
+      ? rawDungeons[name]
+      : (legacyName && rawDungeons[legacyName] !== undefined ? rawDungeons[legacyName] : {});
+    const rawDungeon = rawMatch && typeof rawMatch === "object" ? rawMatch : {};
+    // Legacy saves used status "active" for an active rumor; migrate it to the independent flag.
+    const legacyActive = rawDungeon.status === "active";
     mergedDungeons[name] = {
       status: validStatuses.has(rawDungeon.status) ? rawDungeon.status : "unexplored",
+      voiceActive: legacyActive || Boolean(rawDungeon.voiceActive),
       destroyed: Boolean(rawDungeon.destroyed)
     };
   });
 
+  const normalizeLocationName = (loc) => (loc === "L'Abisso Senza Fine" ? "Abisso Senza Fine" : loc);
   const isValidLocation = (loc) => Boolean(loc && (mergedCities[loc] || mergedDungeons[loc]));
 
   const combinedXP = Math.max(0, Number(rawCampaign.combinedXP) || 0);
@@ -63,20 +71,23 @@ function mergeCampaign(rawCampaign) {
   );
   const lieutenants = Array.isArray(rawCampaign.lieutenants)
     ? rawCampaign.lieutenants
-      .filter((lt) => lt && typeof lt === "object" && isValidLocation(lt.location))
+      .filter((lt) => lt && typeof lt === "object" && isValidLocation(normalizeLocationName(lt.location)))
       .map((lt) => ({
         name: String(lt.name || "Luogotenente"),
-        location: lt.location,
+        location: normalizeLocationName(lt.location),
         besieging: Boolean(lt.besieging)
       }))
     : [];
+
+  const partyLocation = normalizeLocationName(rawCampaign.partyLocation);
+  const overlordKeep = normalizeLocationName(rawCampaign.overlordKeep);
 
   return {
     gameWeek: Math.max(1, Number(rawCampaign.gameWeek) || 1),
     combinedXP,
     campaignLevel: getCampaignLevel(getCampaignTotalXP({ combinedXP, overlordXPTotal })),
-    partyLocation: isValidLocation(rawCampaign.partyLocation) ? rawCampaign.partyLocation : defaults.partyLocation,
-    overlordKeep: mergedDungeons[rawCampaign.overlordKeep] ? rawCampaign.overlordKeep : defaults.overlordKeep,
+    partyLocation: isValidLocation(partyLocation) ? partyLocation : defaults.partyLocation,
+    overlordKeep: mergedDungeons[overlordKeep] ? overlordKeep : defaults.overlordKeep,
     overlordXP,
     overlordXPTotal,
     lieutenants,
