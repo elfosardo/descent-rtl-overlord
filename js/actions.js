@@ -7,8 +7,8 @@ import {
   getThreatIncome,
   CONVERSION_DECKS,
   REACTIONS
-} from "./rules.js?v=18";
-import { getState, saveState, pushUndoState, addLog } from "./state.js?v=18";
+} from "./rules.js?v=19";
+import { getState, saveState, pushUndoState, addLog } from "./state.js?v=19";
 
 function recycleDiscardIntoReserve(state, logMessage) {
   if (state.reserve === 0 && state.discard > 0) {
@@ -335,13 +335,35 @@ export function playEvent(costInput = 0) {
   return { ok: true, cost };
 }
 
-export function triggerReaction(type) {
+export function triggerReaction(type, threatCostInput = 0) {
   const reaction = REACTIONS[type];
-  if (!reaction) return false;
+  if (!reaction) return { ok: false, error: "Reazione sconosciuta." };
   const state = getState();
-  if (state.threat < reaction.minThreat || state.hand < reaction.minHand) return false;
+  if (state.threat < reaction.minThreat || state.hand < reaction.minHand) {
+    return {
+      ok: false,
+      error: "Requisiti non soddisfatti! Servono Minaccia ≥ " + reaction.minThreat + " e ≥ " + reaction.minHand + " Segnalino."
+    };
+  }
 
-  return spendHandToken("Reazione Eroi: " + reaction.logName);
+  const cost = Math.max(0, parseInt(threatCostInput, 10) || 0);
+  if (state.threat < cost) {
+    return {
+      ok: false,
+      error: "Minaccia insufficiente! Servono " + cost + " punti Minaccia."
+    };
+  }
+
+  pushUndoState("Reazione Eroi: " + reaction.logName);
+  state.threat -= cost;
+  state.hand--;
+  state.discard++;
+  if (state.hand <= HAND_CONVERSION_LIMIT) {
+    state.pendingExcessConversion = null;
+  }
+  addLog("Reazione Eroi: " + reaction.logName + " — pagati " + cost + " Minaccia e 1 Segnalino.", false);
+  saveState();
+  return { ok: true, cost };
 }
 
 export function setPhase(phase) {

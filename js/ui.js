@@ -8,7 +8,7 @@ import {
   TACTICS,
   REACTIONS,
   getThreatIncome
-} from "./rules.js?v=18";
+} from "./rules.js?v=19";
 import {
   getState,
   getUndoStack,
@@ -18,7 +18,7 @@ import {
   resetState,
   exportState,
   importState
-} from "./state.js?v=18";
+} from "./state.js?v=19";
 import {
   drawTokens,
   spendHandToken,
@@ -44,8 +44,8 @@ import {
   prevPhase,
   nextPhase,
   selectMonsterType
-} from "./actions.js?v=18";
-import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js?v=18";
+} from "./actions.js?v=19";
+import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js?v=19";
 
 let activeMode = "dungeon";
 
@@ -453,7 +453,11 @@ function bindEvents() {
   Object.entries(REACTIONS).forEach(([type, reaction]) => {
     const btn = document.getElementById(reaction.buttonId);
     if (btn) {
-      btn.addEventListener("click", () => triggerReaction(type));
+      btn.addEventListener("click", () => {
+        const input = document.getElementById(reaction.inputId);
+        const result = triggerReaction(type, input ? input.value : "0");
+        if (!result.ok && result.error) alert(result.error);
+      });
     }
   });
 

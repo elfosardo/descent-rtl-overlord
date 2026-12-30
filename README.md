@@ -29,7 +29,7 @@ No installation or backend is required—all board state is automatically persis
   5. **Spawn Check:** Evaluates Open Eyes / Threat thresholds, applies the `+15 Threat` closed-eyes penalty, deducts costs, and flips Eyes to `CLOSED` upon spawning[cite: 4, 21].
   6. **Power & Dark Charm (*Seduzione Oscura*) Check:** Evaluates Power card thresholds and checks for wounded heroes (`< 50% HP`) to trigger *Dark Charm*[cite: 4].
   7. **Monster Activation & Tactical Matrix:** Quick selector for **Brutes**, **Mages**, **Hunters/Flyers**, and **Giants/Guardians** with target priority, split-movement (*Move-Attack-Move*) logic, Combat Event checks (`< 50% HP`)[cite: 4], and the **"X" Roll Rule**[cite: 4].
-- **Hero Turn Reaction Panel:** Instant eligibility checks and token deduction for Traps (*Door/Chest/Search*, *Movement `< 50% HP`*) and Combat Events (*Attacking the Leader*)[cite: 4].
+- **Hero Turn Reaction Panel:** Instant eligibility checks, variable Threat cost payment, and token deduction for Traps (*Door/Chest/Search*, *Movement `< 50% HP`*) and Combat Events (*Attacking the Leader*)[cite: 4].
 - **Undo History & Local Auto-Save:** Up to 30 undo steps (`Ctrl+Z` / `Cmd+Z` or header button) and automatic `localStorage` persistence so you never lose your board state mid-dungeon.
 
 ---

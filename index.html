@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Descent RTL — Assistente Signore Supremo (v0.22)</title>
-  <link rel="stylesheet" href="css/styles.css?v=18">
+  <link rel="stylesheet" href="css/styles.css?v=19">
 </head>
 <body>
 
@@ -170,7 +170,11 @@
           <h4>1. Apertura Porta / Scrigno / Ricerca</h4>
           <p>Requisito: <strong>Minaccia &ge; 4</strong> e <strong>&ge; 1 Segnalino</strong> &rarr; Pesca <strong>TRAPPOLA</strong></p>
         </div>
-        <button id="react-door-btn">Attiva Trappola (-1 Segn.)</button>
+        <div class="reaction-controls">
+          <label for="react-door-cost">Costo Minaccia:</label>
+          <input type="number" id="react-door-cost" class="inline-input" value="4" min="0" max="30">
+          <button id="react-door-btn">Attiva Trappola (-1 Segn.)</button>
+        </div>
       </div>
 
       <div class="reaction-item">
@@ -178,7 +182,11 @@
           <h4>2. Movimento Eroe Ferito (&lt; 50% PF)</h4>
           <p>Requisito: <strong>Minaccia &ge; 2</strong> e <strong>&ge; 1 Segnalino</strong> &rarr; Pesca <strong>TRAPPOLA</strong></p>
         </div>
-        <button id="react-move-btn">Attiva Trappola (-1 Segn.)</button>
+        <div class="reaction-controls">
+          <label for="react-move-cost">Costo Minaccia:</label>
+          <input type="number" id="react-move-cost" class="inline-input" value="2" min="0" max="30">
+          <button id="react-move-btn">Attiva Trappola (-1 Segn.)</button>
+        </div>
       </div>
 
       <div class="reaction-item">
@@ -186,7 +194,11 @@
           <h4>3. Attacco al Capo / Luogotenente</h4>
           <p>Requisito: <strong>Minaccia &ge; 2</strong> e <strong>&ge; 1 Segnalino</strong> &rarr; Pesca <strong>EVENTO COMBATTIMENTO</strong></p>
         </div>
-        <button id="react-leader-btn">Evento Combatt. (-1 Segn.)</button>
+        <div class="reaction-controls">
+          <label for="react-leader-cost">Costo Minaccia:</label>
+          <input type="number" id="react-leader-cost" class="inline-input" value="2" min="0" max="30">
+          <button id="react-leader-btn">Evento Combatt. (-1 Segn.)</button>
+        </div>
       </div>
 
       <div class="reaction-item">
@@ -194,7 +206,11 @@
           <h4>4. Risultato "X" / Difesa Eroe (&lt; 50% PF)</h4>
           <p>Requisito: <strong>Minaccia &ge; 2</strong> e <strong>&ge; 1 Segnalino</strong> &rarr; Pesca <strong>EVENTO COMBATTIMENTO</strong></p>
         </div>
-        <button id="react-xdef-btn">Evento Combatt. (-1 Segn.)</button>
+        <div class="reaction-controls">
+          <label for="react-xdef-cost">Costo Minaccia:</label>
+          <input type="number" id="react-xdef-cost" class="inline-input" value="2" min="0" max="30">
+          <button id="react-xdef-btn">Evento Combatt. (-1 Segn.)</button>
+        </div>
       </div>
     </div>
   </div>
@@ -207,7 +223,7 @@
   <em>Descent: Journeys in the Dark</em> e <em>The Road to Legend</em> sono marchi registrati di Fantasy Flight Publishing, Inc. Progetto fan-made non commerciale.
 </footer>
 
-<script type="module" src="js/ui.js?v=18"></script>
+<script type="module" src="js/ui.js?v=19"></script>
 <script>
   window.addEventListener("load", function () {
     if (window.location.protocol === "file:" && !window.__DESCENT_RTL_READY__) {
