@@ -8,17 +8,17 @@ import {
   TACTICS,
   REACTIONS,
   getThreatIncome
-} from "./rules.js?v=22";
+} from "./rules.js?v=23";
 import {
   getState,
   getUndoStack,
   subscribe,
   undoLastAction,
   clearLog,
-  resetState,
+  startNewDungeon,
   exportState,
   importState
-} from "./state.js?v=22";
+} from "./state.js?v=23";
 import {
   drawTokens,
   spendHandToken,
@@ -44,8 +44,8 @@ import {
   prevPhase,
   nextPhase,
   selectMonsterType
-} from "./actions.js?v=22";
-import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js?v=22";
+} from "./actions.js?v=23";
+import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js?v=23";
 
 let activeMode = "dungeon";
 
@@ -334,7 +334,7 @@ export function render() {
     eternalActions.innerHTML =
       '<div class="ep-note">Bonus iniziale già riscosso per questo sotterraneo. Disattivare il Potere Eterno non lo rimuove.</div>' +
       '<div class="ep-buttons"><button disabled>✓ Bonus iniziale riscosso (+10)</button>' +
-      '<button data-eternal-action="new-dungeon">Nuovo sotterraneo</button></div>';
+      '<button data-eternal-action="new-dungeon">Ripristina bonus iniziale</button></div>';
   }
 
   Object.values(REACTIONS).forEach((reaction) => {
@@ -375,9 +375,9 @@ function bindEvents() {
     document.getElementById("import-file").click();
   });
   document.getElementById("import-file").addEventListener("change", importState);
-  document.getElementById("reset-btn").addEventListener("click", () => {
-    if (!confirm("Azzerare tutta la partita e riportare le risorse ai valori iniziali?")) return;
-    resetState();
+  document.getElementById("new-dungeon-btn").addEventListener("click", () => {
+    if (!confirm("Avviare un nuovo dungeon? Le risorse e le fasi del sotterraneo torneranno ai valori iniziali. La mappa della campagna non verrà modificata.")) return;
+    startNewDungeon();
   });
 
   document.getElementById("threat-dec-btn").addEventListener("click", () => changeThreat(-1));
