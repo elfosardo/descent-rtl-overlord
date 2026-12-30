@@ -97,24 +97,28 @@ export const TACTICS = {
 export const REACTIONS = {
   door: {
     buttonId: "react-door-btn",
+    inputId: "react-door-cost",
     minThreat: 4,
     minHand: 1,
     logName: "Trappola Porta/Scrigno/Ricerca"
   },
   move: {
     buttonId: "react-move-btn",
+    inputId: "react-move-cost",
     minThreat: 2,
     minHand: 1,
     logName: "Trappola Movimento Eroe (<50% PF)"
   },
   leader: {
     buttonId: "react-leader-btn",
+    inputId: "react-leader-cost",
     minThreat: 2,
     minHand: 1,
     logName: "Evento Combattimento (Attacco al Capo)"
   },
   xdef: {
     buttonId: "react-xdef-btn",
+    inputId: "react-xdef-cost",
     minThreat: 2,
     minHand: 1,
     logName: "Evento Combattimento (Risultato X / Difesa <50% PF)"
