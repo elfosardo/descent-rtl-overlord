@@ -70,7 +70,7 @@ export const DUNGEON_NAMES = Object.keys(DUNGEON_DEFINITIONS);
 export function createDefaultDungeons() {
   const result = {};
   DUNGEON_NAMES.forEach((name) => {
-    result[name] = { status: "unexplored", tier: null, destroyed: false };
+    result[name] = { status: "unexplored", destroyed: false };
   });
   return result;
 }

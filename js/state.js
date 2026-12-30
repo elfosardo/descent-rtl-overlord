@@ -1,4 +1,4 @@
-import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js?v=30";
+import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js?v=34";
 import {
   DEFAULT_CAMPAIGN_STATE,
   DEFAULT_CITIES,
@@ -6,7 +6,7 @@ import {
   createDefaultDungeons,
   getCampaignLevel,
   getCampaignTotalXP
-} from "./campaign-data.js?v=30";
+} from "./campaign-data.js?v=34";
 
 function cloneDefaultCampaign() {
   return JSON.parse(JSON.stringify(DEFAULT_CAMPAIGN_STATE));
@@ -43,13 +43,11 @@ function mergeCampaign(rawCampaign) {
 
   const mergedDungeons = createDefaultDungeons();
   const rawDungeons = rawCampaign.dungeons && typeof rawCampaign.dungeons === "object" ? rawCampaign.dungeons : {};
-  const validStatuses = new Set(["unexplored", "active", "cleared"]);
-  const validTiers = new Set(["Copper", "Silver", "Gold"]);
+  const validStatuses = new Set(["unexplored", "visited", "active", "cleared"]);
   DUNGEON_NAMES.forEach((name) => {
     const rawDungeon = rawDungeons[name] && typeof rawDungeons[name] === "object" ? rawDungeons[name] : {};
     mergedDungeons[name] = {
       status: validStatuses.has(rawDungeon.status) ? rawDungeon.status : "unexplored",
-      tier: validTiers.has(rawDungeon.tier) ? rawDungeon.tier : null,
       destroyed: Boolean(rawDungeon.destroyed)
     };
   });

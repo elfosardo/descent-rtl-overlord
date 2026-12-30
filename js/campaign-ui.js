@@ -16,8 +16,19 @@ import {
   getCityConnections,
   findNextStepTowardNearestUnrazed,
   rollBlackPowerDie
-} from "./campaign-data.js?v=30";
-import { getState, saveState, pushUndoState, addLog } from "./state.js?v=30";
+} from "./campaign-data.js?v=34";
+import { getState, saveState, pushUndoState, addLog } from "./state.js?v=34";
+
+const DUNGEON_STATUS_INFO = {
+  unexplored: { label: "Inesplorato", badgeClass: "badge-no" },
+  visited: { label: "Visitato", badgeClass: "badge-info" },
+  active: { label: "Voce Attiva", badgeClass: "badge-warn" },
+  cleared: { label: "Completato", badgeClass: "badge-yes" }
+};
+
+function getDungeonStatusInfo(status) {
+  return DUNGEON_STATUS_INFO[status] || DUNGEON_STATUS_INFO.unexplored;
+}
 
 let selectedLocation = "Tamalir";
 let activeWeekStep = 1;
@@ -182,26 +193,12 @@ export function toggleDungeonDestroyed(dungeonName) {
 export function setDungeonStatus(dungeonName, status) {
   const state = getState();
   const d = state.campaign.dungeons[dungeonName];
-  if (!d || !["unexplored", "active", "cleared"].includes(status)) return;
+  if (!d || !DUNGEON_STATUS_INFO[status]) return;
   if (d.status === status) return;
-  const labels = { unexplored: "Inesplorato", active: "Attivo (Rumor)", cleared: "Completato" };
-  pushUndoState("Dungeon " + dungeonName + " → " + labels[status]);
+  const label = getDungeonStatusInfo(status).label;
+  pushUndoState("Dungeon " + dungeonName + " → " + label);
   d.status = status;
-  if (status === "active" && !d.tier) {
-    d.tier = state.campaign.campaignLevel === "Final Battle" ? "Gold" : state.campaign.campaignLevel;
-  }
-  addLog("Dungeon " + dungeonName + " impostato su: " + labels[status] + ".", false);
-  saveState();
-}
-
-export function setDungeonTier(dungeonName, tier) {
-  const state = getState();
-  const d = state.campaign.dungeons[dungeonName];
-  const nextTier = tier === "none" ? null : tier;
-  if (!d || (nextTier !== null && !["Copper", "Silver", "Gold"].includes(nextTier))) return;
-  if (d.tier === nextTier) return;
-  pushUndoState("Livello Dungeon " + dungeonName);
-  d.tier = nextTier;
+  addLog("Dungeon " + dungeonName + " impostato su: " + label + ".", false);
   saveState();
 }
 
@@ -416,7 +413,7 @@ export function purchaseOverlordUpgrade(priorityKey, costInput) {
 function renderSvgMap(c) {
   const dungeonElements = DUNGEON_NAMES.map((name) => {
     const def = DUNGEON_DEFINITIONS[name];
-    const dState = c.dungeons[name] || { status: "unexplored", tier: null };
+    const dState = c.dungeons[name] || { status: "unexplored", destroyed: false };
     const isSelected = selectedLocation === name;
     const isPartyHere = c.partyLocation === name;
     const isKeepHere = c.overlordKeep === name;
@@ -429,7 +426,9 @@ function renderSvgMap(c) {
         ? '<circle cx="' + def.x + '" cy="' + def.y + '" r="25" fill="rgba(250,204,21,0.14)" stroke="#facc15" stroke-width="3.5" stroke-dasharray="6 4" />'
         : (dState.status === "cleared"
           ? '<circle cx="' + def.x + '" cy="' + def.y + '" r="24" fill="rgba(22,163,74,0.2)" stroke="#22c55e" stroke-width="3.5" />'
-          : ""));
+          : (dState.status === "visited"
+            ? '<circle cx="' + def.x + '" cy="' + def.y + '" r="24" fill="rgba(59,130,246,0.2)" stroke="#60a5fa" stroke-width="3.5" />'
+            : "")));
 
     const destroyedMark = isDestroyed
       ? '<circle cx="' + def.x + '" cy="' + def.y + '" r="25" fill="rgba(127,29,29,0.45)" stroke="#ef4444" stroke-width="3.5" />' +
@@ -446,8 +445,15 @@ function renderSvgMap(c) {
 
     const rumorBadge = !isDestroyed && dState.status === "active"
       ? '<g transform="translate(' + def.x + ',' + (def.y + 30) + ')">' +
-        '<rect x="-26" y="-9" width="52" height="17" rx="8" fill="#854d0e" stroke="#fde047" stroke-width="1.4" />' +
-        '<text x="0" y="3.5" text-anchor="middle" font-size="10" font-weight="800" fill="#fef08a">' + (dState.tier ? dState.tier.toUpperCase() : "RUMOR") + '</text>' +
+        '<rect x="-42" y="-9" width="84" height="17" rx="8" fill="#854d0e" stroke="#fde047" stroke-width="1.4" />' +
+        '<text x="0" y="3.5" text-anchor="middle" font-size="10" font-weight="800" fill="#fef08a">VOCE ATTIVA</text>' +
+        '</g>'
+      : "";
+
+    const visitedBadge = !isDestroyed && dState.status === "visited"
+      ? '<g transform="translate(' + def.x + ',' + (def.y + 30) + ')">' +
+        '<rect x="-36" y="-9" width="72" height="17" rx="8" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1.4" />' +
+        '<text x="0" y="3.5" text-anchor="middle" font-size="10" font-weight="800" fill="#bfdbfe">VISITATO</text>' +
         '</g>'
       : "";
 
@@ -487,6 +493,7 @@ function renderSvgMap(c) {
       '<circle class="hotspot-ring" cx="' + def.x + '" cy="' + def.y + '" r="28" fill="rgba(0,0,0,0.01)" stroke="' + (isSelected ? "#e5a93c" : "transparent") + '" stroke-width="' + (isSelected ? 4 : 2) + '" />' +
       clearedBadge +
       rumorBadge +
+      visitedBadge +
       destroyedBadge +
       partyMarker +
       keepMarker +
@@ -546,7 +553,7 @@ function renderSvgMap(c) {
 
   return (
     '<svg viewBox="0 0 1174 1600" class="terrinoth-svg" role="img" aria-label="Mappa della Campagna di Terrinoth">' +
-    '<image href="assets/mappa_top.jpeg?v=30" x="0" y="0" width="1174" height="1600" />' +
+    '<image href="assets/mappa_top.jpeg?v=34" x="0" y="0" width="1174" height="1600" />' +
     dungeonElements +
     cityElements +
     '</svg>'
@@ -614,22 +621,15 @@ function renderLocationInspector(c) {
   }
 
   const def = DUNGEON_DEFINITIONS[selectedLocation];
-  const dState = c.dungeons[selectedLocation] || { status: "unexplored", tier: null, destroyed: false };
+  const dState = c.dungeons[selectedLocation] || { status: "unexplored", destroyed: false };
   const isKeepHere = c.overlordKeep === selectedLocation;
   const isDestroyed = Boolean(dState.destroyed);
   const kindLabel = def.kind === "skull"
     ? "Tana Teschio / Avatar"
     : (def.kind === "sanctuary" ? "Santuario / Addestramento" : "Dungeon");
-  const statusLabel = isDestroyed
-    ? "Distrutto"
-    : (dState.status === "cleared"
-      ? "Completato"
-      : (dState.status === "active" ? "Attivo (Rumor)" : "Inesplorato"));
-  const statusBadgeClass = isDestroyed
-    ? "badge-danger"
-    : (dState.status === "cleared"
-      ? "badge-yes"
-      : (dState.status === "active" ? "badge-warn" : "badge-no"));
+  const statusInfo = getDungeonStatusInfo(dState.status);
+  const statusLabel = isDestroyed ? "Distrutto" : statusInfo.label;
+  const statusBadgeClass = isDestroyed ? "badge-danger" : statusInfo.badgeClass;
 
   return (
     '<div class="card">' +
@@ -637,7 +637,6 @@ function renderLocationInspector(c) {
     '<span class="badge ' + statusBadgeClass + '">' + statusLabel + '</span></div>' +
     '<div class="city-meta">' +
     '<span class="resource-sub">Tipo: <strong>' + kindLabel + '</strong> | Regione: <strong>' + def.region + '</strong></span>' +
-    '<span class="resource-sub">Livello: <strong>' + (dState.tier || "Non assegnato") + '</strong></span>' +
     '</div>' +
     '<div class="action-row">' +
     '<button class="primary" data-camp-action="move-party" data-city="' + selectedLocation + '" ' + (isPartyHere ? "disabled" : "") + '>' +
@@ -650,15 +649,9 @@ function renderLocationInspector(c) {
     '<div class="action-row">' +
     '<span class="resource-sub">Stato:</span>' +
     '<button class="' + (dState.status === "unexplored" ? "primary" : "") + '" data-camp-action="dungeon-status" data-location="' + selectedLocation + '" data-status="unexplored">Inesplorato</button>' +
-    '<button class="' + (dState.status === "active" ? "warning" : "") + '" data-camp-action="dungeon-status" data-location="' + selectedLocation + '" data-status="active">Attivo (Rumor)</button>' +
+    '<button class="' + (dState.status === "visited" ? "primary" : "") + '" data-camp-action="dungeon-status" data-location="' + selectedLocation + '" data-status="visited">Visitato</button>' +
+    '<button class="' + (dState.status === "active" ? "warning" : "") + '" data-camp-action="dungeon-status" data-location="' + selectedLocation + '" data-status="active">Voce Attiva</button>' +
     '<button class="' + (dState.status === "cleared" ? "success" : "") + '" data-camp-action="dungeon-status" data-location="' + selectedLocation + '" data-status="cleared">Completato</button>' +
-    '</div>' +
-    '<div class="action-row">' +
-    '<span class="resource-sub">Livello Dungeon:</span>' +
-    '<button class="' + (dState.tier === null ? "primary" : "") + '" data-camp-action="dungeon-tier" data-location="' + selectedLocation + '" data-tier="none">Nessuno</button>' +
-    '<button class="' + (dState.tier === "Copper" ? "warning" : "") + '" data-camp-action="dungeon-tier" data-location="' + selectedLocation + '" data-tier="Copper">Rame</button>' +
-    '<button class="' + (dState.tier === "Silver" ? "warning" : "") + '" data-camp-action="dungeon-tier" data-location="' + selectedLocation + '" data-tier="Silver">Argento</button>' +
-    '<button class="' + (dState.tier === "Gold" ? "warning" : "") + '" data-camp-action="dungeon-tier" data-location="' + selectedLocation + '" data-tier="Gold">Oro</button>' +
     '</div>' +
     '<div class="action-row">' +
     '<button class="' + (isDestroyed ? "success" : "danger") + '" data-camp-action="toggle-dungeon-destroyed" data-location="' + selectedLocation + '">' +
@@ -678,6 +671,7 @@ function renderCampaignSidebar(state) {
 
   const activeDungeons = DUNGEON_NAMES.filter((name) => c.dungeons[name] && c.dungeons[name].status === "active" && !c.dungeons[name].destroyed);
   const clearedDungeons = DUNGEON_NAMES.filter((name) => c.dungeons[name] && c.dungeons[name].status === "cleared");
+  const visitedDungeons = DUNGEON_NAMES.filter((name) => c.dungeons[name] && c.dungeons[name].status === "visited");
   const destroyedDungeons = DUNGEON_NAMES.filter((name) => c.dungeons[name] && c.dungeons[name].destroyed);
 
   const ltRows = c.lieutenants.length === 0
@@ -694,10 +688,9 @@ function renderCampaignSidebar(state) {
     ).join("");
 
   const activeDungeonLinks = activeDungeons.length === 0
-    ? '<p class="resource-sub">Nessun dungeon attivo (Rumor). Clicca un nodo sulla mappa per attivarlo.</p>'
+    ? '<p class="resource-sub">Nessun dungeon con Voce Attiva. Clicca un nodo sulla mappa per attivarla.</p>'
     : '<div class="action-row" style="margin-top:6px;">' + activeDungeons.map((name) =>
-      '<button class="warning" style="padding:4px 8px; font-size:0.75rem;" data-city-jump="' + name + '">' + name +
-      (c.dungeons[name].tier ? " (" + c.dungeons[name].tier + ")" : "") + '</button>'
+      '<button class="warning" style="padding:4px 8px; font-size:0.75rem;" data-city-jump="' + name + '">' + name + '</button>'
     ).join("") + '</div>';
 
   return (
@@ -758,7 +751,7 @@ function renderCampaignSidebar(state) {
     '<div class="card" style="margin-top: 18px;">' +
     '<div class="card-title"><span>Dungeon su Mappa</span>' +
     '<span class="badge badge-no">' + clearedDungeons.length + '/' + DUNGEON_NAMES.length + ' compl.</span></div>' +
-    '<div class="pool-bar" style="margin-bottom:8px;"><span>Attivi (Rumor): <strong>' + activeDungeons.length + '</strong></span><span>Completati: <strong>' + clearedDungeons.length + '</strong></span><span>Distrutti: <strong>' + destroyedDungeons.length + '</strong></span></div>' +
+    '<div class="pool-bar" style="margin-bottom:8px;"><span>Voci Attive: <strong>' + activeDungeons.length + '</strong></span><span>Visitati: <strong>' + visitedDungeons.length + '</strong></span><span>Completati: <strong>' + clearedDungeons.length + '</strong></span><span>Distrutti: <strong>' + destroyedDungeons.length + '</strong></span></div>' +
     activeDungeonLinks +
     '</div>' +
     '<div class="card" style="margin-top: 18px;">' +
@@ -832,6 +825,41 @@ function renderWeeklyResolver(state) {
   );
 }
 
+function renderDungeonList(c) {
+  const sortedNames = [...DUNGEON_NAMES].sort((a, b) => a.localeCompare(b, "it", { sensitivity: "base" }));
+  const rows = sortedNames.map((name) => {
+    const dState = c.dungeons[name] || { status: "unexplored", destroyed: false };
+    const def = DUNGEON_DEFINITIONS[name];
+    const statusInfo = getDungeonStatusInfo(dState.status);
+    const isDestroyed = Boolean(dState.destroyed);
+    const isSelected = selectedLocation === name;
+    const metaParts = [def.region];
+    if (c.overlordKeep === name) metaParts.push("Roccaforte SS");
+    if (c.partyLocation === name) metaParts.push("Eroi qui");
+
+    return (
+      '<button type="button" class="dungeon-list-row' + (isSelected ? " is-selected" : "") + '" data-location="' + name + '">' +
+      '<span class="dungeon-list-main">' +
+      '<span class="dungeon-list-name">' + name + '</span>' +
+      '<span class="dungeon-list-meta">' + metaParts.join(" · ") + '</span>' +
+      '</span>' +
+      '<span class="dungeon-list-badges">' +
+      (isDestroyed ? '<span class="badge badge-danger">Distrutto</span>' : "") +
+      '<span class="badge ' + statusInfo.badgeClass + '">' + statusInfo.label + '</span>' +
+      '</span>' +
+      '</button>'
+    );
+  }).join("");
+
+  return (
+    '<div class="card campaign-dungeon-list-card">' +
+    '<div class="card-title"><span>Elenco Dungeon</span>' +
+    '<span class="resource-sub">' + DUNGEON_NAMES.length + ' luoghi</span></div>' +
+    '<div class="dungeon-list-grid">' + rows + '</div>' +
+    '</div>'
+  );
+}
+
 export function renderCampaignUI() {
   const root = document.getElementById("campaign-view");
   if (!root) return;
@@ -842,7 +870,8 @@ export function renderCampaignUI() {
     '<span class="legend-item" style="color:#93c5fd;">■ EROI</span>' +
     '<span class="legend-item" style="color:#ddd6fe;">■ KEEP</span>' +
     '<span class="legend-item" style="color:#fca5a5;">⚔ Luogotenente</span>' +
-    '<span class="legend-item" style="color:#fde047;">◌ Rumor Attivo</span>' +
+    '<span class="legend-item" style="color:#60a5fa;">◎ Visitato</span>' +
+    '<span class="legend-item" style="color:#fde047;">◌ Voce Attiva</span>' +
     '<span class="legend-item" style="color:#86efac;">✓ Completato</span>' +
     '<span class="legend-item" style="color:#fca5a5;">✕ Distrutto</span>';
 
@@ -858,7 +887,8 @@ export function renderCampaignUI() {
     '<div>' + renderLocationInspector(c) + '</div>' +
     '</div>' +
     renderWeeklyResolver(state) +
-    '</div>';
+    '</div>' +
+    '<div class="campaign-bottom-card">' + renderDungeonList(c) + '</div>';
 }
 
 export function initCampaignUI() {
@@ -899,8 +929,6 @@ export function initCampaignUI() {
       toggleDungeonDestroyed(actionBtn.dataset.location);
     } else if (action === "dungeon-status") {
       setDungeonStatus(actionBtn.dataset.location, actionBtn.dataset.status);
-    } else if (action === "dungeon-tier") {
-      setDungeonTier(actionBtn.dataset.location, actionBtn.dataset.tier);
     } else if (action === "cxp-dec") {
       adjustCombinedXP(-1);
     } else if (action === "cxp-inc") {
