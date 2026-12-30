@@ -250,6 +250,9 @@ button.warning:disabled {
 .rule-box.danger { border-left-color: var(--accent-red); }
 .rule-box ul { margin-left: 18px; margin-top: 6px; }
 .rule-box li { margin-bottom: 4px; }
+.phase-sections { display: flex; flex-direction: column; gap: 14px; }
+.phase-sections .rule-box { margin: 0; }
+.phase-section-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
 
 .action-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
 .inline-input {
