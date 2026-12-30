@@ -2,12 +2,13 @@ import {
   TOTAL_TOKEN_POOL,
   HAND_CONVERSION_LIMIT,
   REOPEN_EYES_COST,
+  EVENT_CHECK_THREAT,
   PHASE_NAMES,
   MONSTER_TABS,
   TACTICS,
   REACTIONS,
   getThreatIncome
-} from "./rules.js?v=16";
+} from "./rules.js?v=18";
 import {
   getState,
   getUndoStack,
@@ -17,7 +18,7 @@ import {
   resetState,
   exportState,
   importState
-} from "./state.js?v=16";
+} from "./state.js?v=18";
 import {
   drawTokens,
   spendHandToken,
@@ -37,13 +38,14 @@ import {
   applyExcessConversion,
   resolveSpawn,
   resolvePowerOrCharm,
+  playEvent,
   triggerReaction,
   setPhase,
   prevPhase,
   nextPhase,
   selectMonsterType
-} from "./actions.js?v=16";
-import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js?v=16";
+} from "./actions.js?v=18";
+import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js?v=18";
 
 let activeMode = "dungeon";
 
@@ -144,15 +146,19 @@ function renderPhaseBody(state) {
   }
 
   if (state.phase === 4) {
-    const canTrigger = state.threat >= 12 && state.hand >= 1;
+    const canTrigger = state.threat >= EVENT_CHECK_THREAT && state.hand >= 1;
     container.innerHTML =
-      '<div class="phase-header"><h2>Fase 4: Verifica Evento (Event Check)</h2><span class="badge ' +
-      (canTrigger ? "badge-yes" : "badge-no") + '">' + (canTrigger ? "Innesco Attivo" : "Non Attivabile") + '</span></div>' +
-      '<div class="rule-box"><p><strong>Condizione:</strong> Minaccia &ge; 12 e almeno 1 Segnalino Carta in mano.</p><ul>' +
+      '<div class="phase-header"><h2>Fase 4: Verifica Evento Inizio Turno</h2><span class="badge ' +
+      (canTrigger ? "badge-yes" : "badge-danger") + '">' + (canTrigger ? "Innesco Attivo" : "Non Attivabile") + '</span></div>' +
+      '<div class="rule-box"><p><strong>Condizione:</strong> Minaccia &ge; ' + EVENT_CHECK_THREAT + ' e almeno 1 Segnalino Carta in mano.</p><ul>' +
       '<li>Se soddisfatta, pesca 1 carta dal mazzo <strong>EVENTO</strong>.</li>' +
-      '<li>Se è valida e pagabile con la Minaccia attuale, pagane il costo e risolvila subito; altrimenti rimescolala nel mazzo.</li>' +
-      '</ul></div><div class="action-row"><button data-action="spend-event" ' +
-      (state.hand < 1 ? "disabled" : "") + '>Scarta 1 Segnalino per Evento giocato</button></div>';
+      '<li>Se è valida e pagabile con la Minaccia attuale, inserisci il suo costo in Minaccia, pagalo, scarta 1 Segnalino Carta e risolvila subito; altrimenti rimescolala nel mazzo senza scartare Segnalini.</li>' +
+      '</ul></div><div class="action-row"><label for="event-cost-input" style="font-size:0.85rem;">Costo carta Evento (Minaccia):</label>' +
+      '<input type="number" id="event-cost-input" class="inline-input" value="2" min="0" max="30">' +
+      '<button data-action="spend-event" ' +
+      (canTrigger ? "" : "disabled") + '>Gioca Evento (−1 Segn.)</button>' +
+      (canTrigger ? '' : '<span style="font-size:0.82rem; color: var(--accent-red);">Servono almeno ' + EVENT_CHECK_THREAT + ' Minaccia e 1 Segnalino.</span>') +
+      '</div>';
     return;
   }
 
@@ -424,7 +430,9 @@ function bindEvents() {
       const input = document.getElementById("excess-card-cost");
       applyExcessConversion(input ? input.value : "0");
     } else if (action === "spend-event") {
-      spendHandToken("Speso 1 segnalino per Evento");
+      const input = document.getElementById("event-cost-input");
+      const result = playEvent(input ? input.value : "0");
+      if (!result.ok && result.error) alert(result.error);
     } else if (action === "resolve-spawn") {
       const input = document.getElementById("spawn-cost-input");
       const result = resolveSpawn(input ? input.value : "0");

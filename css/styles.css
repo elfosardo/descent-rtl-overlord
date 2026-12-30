@@ -62,7 +62,6 @@ button {
 }
 
 button:hover:not(:disabled) { background-color: #313844; border-color: #4b5565; }
-button:disabled { opacity: 0.45; cursor: not-allowed; }
 button.primary { background-color: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
 button.primary:hover:not(:disabled) { background-color: #2563eb; }
 button.success { background-color: var(--accent-green); border-color: var(--accent-green); color: #fff; }
@@ -71,6 +70,17 @@ button.danger { background-color: rgba(217, 67, 67, 0.15); border-color: var(--a
 button.danger:hover:not(:disabled) { background-color: var(--accent-red); color: #fff; }
 button.warning { background-color: rgba(229, 169, 60, 0.15); border-color: var(--accent-gold); color: var(--accent-gold); }
 button.warning:hover:not(:disabled) { background-color: var(--accent-gold); color: #121418; }
+button:disabled,
+button.primary:disabled,
+button.success:disabled,
+button.danger:disabled,
+button.warning:disabled {
+  background-color: rgba(217, 67, 67, 0.25);
+  border-color: var(--accent-red);
+  color: #ff8080;
+  opacity: 0.85;
+  cursor: not-allowed;
+}
 
 .container {
   max-width: 1120px;
@@ -225,6 +235,7 @@ button.warning:hover:not(:disabled) { background-color: var(--accent-gold); colo
 .badge { padding: 4px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; }
 .badge-yes { background: rgba(46, 160, 67, 0.2); color: #7ee787; border: 1px solid var(--accent-green); }
 .badge-no { background: rgba(154, 164, 178, 0.15); color: var(--text-muted); border: 1px solid var(--border); }
+.badge-danger { background: rgba(217, 67, 67, 0.2); color: #ff8080; border: 1px solid var(--accent-red); }
 .badge-warn { background: rgba(229, 169, 60, 0.2); color: var(--accent-gold); border: 1px solid var(--accent-gold); }
 
 .rule-box {

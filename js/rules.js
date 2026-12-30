@@ -6,6 +6,7 @@ export const TOTAL_TOKEN_POOL = 49;
 export const HAND_CONVERSION_LIMIT = 8;
 export const CYCLE_CONQUEST_BONUS = 3;
 export const REOPEN_EYES_COST = 15;
+export const EVENT_CHECK_THREAT = 12;
 export const BASE_INCOME_THREAT = 4;
 export const ETERNAL_POWER_START_BONUS = 10;
 export const ETERNAL_POWER_INCOME_BONUS = 1;

@@ -2,12 +2,13 @@ import {
   HAND_CONVERSION_LIMIT,
   CYCLE_CONQUEST_BONUS,
   REOPEN_EYES_COST,
+  EVENT_CHECK_THREAT,
   ETERNAL_POWER_START_BONUS,
   getThreatIncome,
   CONVERSION_DECKS,
   REACTIONS
-} from "./rules.js?v=16";
-import { getState, saveState, pushUndoState, addLog } from "./state.js?v=16";
+} from "./rules.js?v=18";
+import { getState, saveState, pushUndoState, addLog } from "./state.js?v=18";
 
 function recycleDiscardIntoReserve(state, logMessage) {
   if (state.reserve === 0 && state.discard > 0) {
@@ -303,6 +304,35 @@ export function resolvePowerOrCharm(type, costInput = 0) {
   addLog("Giocata " + label + ": pagati " + cost + " Minaccia e 1 Segnalino.", false);
   saveState();
   return { ok: true };
+}
+
+export function playEvent(costInput = 0) {
+  const state = getState();
+  if (state.threat < EVENT_CHECK_THREAT || state.hand < 1) {
+    return {
+      ok: false,
+      error: "Evento non attivabile! Servono almeno " + EVENT_CHECK_THREAT + " Minaccia e 1 Segnalino in mano."
+    };
+  }
+
+  const cost = Math.max(0, parseInt(costInput, 10) || 0);
+  if (state.threat < cost) {
+    return {
+      ok: false,
+      error: "Minaccia insufficiente! Servono " + cost + " punti Minaccia."
+    };
+  }
+
+  pushUndoState("Gioca Evento");
+  state.threat -= cost;
+  state.hand--;
+  state.discard++;
+  if (state.hand <= HAND_CONVERSION_LIMIT) {
+    state.pendingExcessConversion = null;
+  }
+  addLog("Evento giocato: pagati " + cost + " Minaccia e 1 Segnalino.", false);
+  saveState();
+  return { ok: true, cost };
 }
 
 export function triggerReaction(type) {
