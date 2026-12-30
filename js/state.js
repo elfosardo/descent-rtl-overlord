@@ -1,11 +1,11 @@
-import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js?v=28";
+import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js?v=29";
 import {
   DEFAULT_CAMPAIGN_STATE,
   DEFAULT_CITIES,
   DUNGEON_NAMES,
   createDefaultDungeons,
   getCampaignLevel
-} from "./campaign-data.js?v=28";
+} from "./campaign-data.js?v=29";
 
 function cloneDefaultCampaign() {
   return JSON.parse(JSON.stringify(DEFAULT_CAMPAIGN_STATE));
@@ -56,6 +56,12 @@ function mergeCampaign(rawCampaign) {
   const isValidLocation = (loc) => Boolean(loc && (mergedCities[loc] || mergedDungeons[loc]));
 
   const combinedXP = Math.max(0, Number(rawCampaign.combinedXP) || 0);
+  const overlordXP = Math.max(0, Number(rawCampaign.overlordXP) || 0);
+  const rawOverlordXPTotal = Number(rawCampaign.overlordXPTotal);
+  const overlordXPTotal = Math.max(
+    overlordXP,
+    Number.isFinite(rawOverlordXPTotal) ? Math.max(0, rawOverlordXPTotal) : overlordXP
+  );
   const lieutenants = Array.isArray(rawCampaign.lieutenants)
     ? rawCampaign.lieutenants
       .filter((lt) => lt && typeof lt === "object" && isValidLocation(lt.location))
@@ -72,7 +78,8 @@ function mergeCampaign(rawCampaign) {
     campaignLevel: getCampaignLevel(combinedXP),
     partyLocation: isValidLocation(rawCampaign.partyLocation) ? rawCampaign.partyLocation : defaults.partyLocation,
     overlordKeep: mergedDungeons[rawCampaign.overlordKeep] ? rawCampaign.overlordKeep : defaults.overlordKeep,
-    overlordXP: Math.max(0, Number(rawCampaign.overlordXP) || 0),
+    overlordXP,
+    overlordXPTotal,
     lieutenants,
     cities: mergedCities,
     dungeons: mergedDungeons

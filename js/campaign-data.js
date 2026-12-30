@@ -82,6 +82,7 @@ export const DEFAULT_CAMPAIGN_STATE = {
   partyLocation: "Tamalir",
   overlordKeep: "Rocce Spezzate",
   overlordXP: 0,
+  overlordXPTotal: 0,
   lieutenants: [],
   cities: DEFAULT_CITIES,
   dungeons: createDefaultDungeons()

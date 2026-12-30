@@ -15,8 +15,8 @@ import {
   getCityConnections,
   findNextStepTowardNearestUnrazed,
   rollBlackPowerDie
-} from "./campaign-data.js?v=28";
-import { getState, saveState, pushUndoState, addLog } from "./state.js?v=28";
+} from "./campaign-data.js?v=29";
+import { getState, saveState, pushUndoState, addLog } from "./state.js?v=29";
 
 let selectedLocation = "Tamalir";
 let activeWeekStep = 1;
@@ -64,7 +64,7 @@ export function adjustCombinedXP(delta) {
   const state = getState();
   const nextXP = Math.max(0, state.campaign.combinedXP + delta);
   if (nextXP === state.campaign.combinedXP) return;
-  pushUndoState("XP Combinati " + (delta >= 0 ? "+" + delta : delta));
+  pushUndoState("XP Eroi " + (delta >= 0 ? "+" + delta : delta));
   state.campaign.combinedXP = nextXP;
   state.campaign.campaignLevel = getCampaignLevel(nextXP);
   saveState();
@@ -77,7 +77,7 @@ export function setCombinedXP(value) {
     renderCampaignUI();
     return;
   }
-  pushUndoState("Imposta XP Combinati a " + nextXP);
+  pushUndoState("Imposta XP Eroi a " + nextXP);
   state.campaign.combinedXP = nextXP;
   state.campaign.campaignLevel = getCampaignLevel(nextXP);
   saveState();
@@ -87,8 +87,11 @@ export function adjustOverlordXP(delta) {
   const state = getState();
   const nextXP = Math.max(0, state.campaign.overlordXP + delta);
   if (nextXP === state.campaign.overlordXP) return;
-  pushUndoState("XP Signore Supremo " + (delta >= 0 ? "+" + delta : delta));
+  pushUndoState("XP SS Disponibili " + (delta >= 0 ? "+" + delta : delta));
   state.campaign.overlordXP = nextXP;
+  if (nextXP > state.campaign.overlordXPTotal) {
+    state.campaign.overlordXPTotal = nextXP;
+  }
   saveState();
 }
 
@@ -99,8 +102,38 @@ export function setOverlordXP(value) {
     renderCampaignUI();
     return;
   }
-  pushUndoState("Imposta XP Signore Supremo a " + nextXP);
+  pushUndoState("Imposta XP SS Disponibili a " + nextXP);
   state.campaign.overlordXP = nextXP;
+  if (nextXP > state.campaign.overlordXPTotal) {
+    state.campaign.overlordXPTotal = nextXP;
+  }
+  saveState();
+}
+
+export function adjustOverlordXPTotal(delta) {
+  const state = getState();
+  const currentTotal = state.campaign.overlordXPTotal || 0;
+  const nextTotal = Math.max(0, currentTotal + delta);
+  if (nextTotal === currentTotal) return;
+  const appliedDelta = nextTotal - currentTotal;
+  pushUndoState("XP SS Totali " + (delta >= 0 ? "+" + delta : delta));
+  state.campaign.overlordXPTotal = nextTotal;
+  state.campaign.overlordXP = Math.max(0, state.campaign.overlordXP + appliedDelta);
+  saveState();
+}
+
+export function setOverlordXPTotal(value) {
+  const state = getState();
+  const currentTotal = state.campaign.overlordXPTotal || 0;
+  const nextTotal = Math.max(0, parseInt(value, 10) || 0);
+  if (nextTotal === currentTotal) {
+    renderCampaignUI();
+    return;
+  }
+  const appliedDelta = nextTotal - currentTotal;
+  pushUndoState("Imposta XP SS Totali a " + nextTotal);
+  state.campaign.overlordXPTotal = nextTotal;
+  state.campaign.overlordXP = Math.max(0, state.campaign.overlordXP + appliedDelta);
   saveState();
 }
 
@@ -369,7 +402,7 @@ export function purchaseOverlordUpgrade(priorityKey, costInput) {
   pushUndoState("Acquista " + tier.label);
   c.overlordXP -= cost;
   lastStepMessage = "Potenziamento acquistato: " + tier.label + " (-" + cost + " XP SS).";
-  addLog("Potenziamento SS: " + tier.label + " (-" + cost + " XP, rimasti " + c.overlordXP + " XP).", false);
+  addLog("Potenziamento SS: " + tier.label + " (-" + cost + " XP, disponibili " + c.overlordXP + " su " + c.overlordXPTotal + " totali).", false);
   saveState();
   return { ok: true, tier, cost };
 }
@@ -507,7 +540,7 @@ function renderSvgMap(c) {
 
   return (
     '<svg viewBox="0 0 1174 1600" class="terrinoth-svg" role="img" aria-label="Mappa della Campagna di Terrinoth">' +
-    '<image href="assets/mappa_top.jpeg?v=28" x="0" y="0" width="1174" height="1600" />' +
+    '<image href="assets/mappa_top.jpeg?v=29" x="0" y="0" width="1174" height="1600" />' +
     dungeonElements +
     cityElements +
     '</svg>'
@@ -674,11 +707,11 @@ function renderCampaignSidebar(state) {
     '<span class="resource-sub">' + levelInfo.label + '</span></div>' +
     '<span class="badge badge-yes">' + c.campaignLevel + '</span></div>' +
     '<div class="resource-row"><div class="resource-info">' +
-    '<span class="resource-label">XP Combinati Eroi</span>' +
+    '<span class="resource-label">XP Eroi</span>' +
     '<span class="resource-sub">Rame &lt;200 | Arg. 200 | Oro 400 | Finale 600+</span></div>' +
     '<div class="counter-controls">' +
     '<button class="btn-circle" data-camp-action="cxp-dec">−</button>' +
-    '<input type="number" id="combined-xp-input" class="inline-input counter-input" value="' + c.combinedXP + '" min="0" style="color: var(--accent-blue);" data-camp-input="combined-xp" aria-label="XP Combinati Eroi">' +
+    '<input type="number" id="combined-xp-input" class="inline-input counter-input" value="' + c.combinedXP + '" min="0" style="color: var(--accent-blue);" data-camp-input="combined-xp" aria-label="XP Eroi">' +
     '<button class="btn-circle" data-camp-action="cxp-inc">+</button>' +
     '</div></div>' +
     '<div class="action-row" style="margin-top: 6px; margin-bottom: 10px;">' +
@@ -686,12 +719,26 @@ function renderCampaignSidebar(state) {
     '<button data-camp-action="cxp-add" data-amount="100">+100 XP</button>' +
     '</div>' +
     '<div class="resource-row"><div class="resource-info">' +
-    '<span class="resource-label">XP Signore Supremo</span>' +
-    '<span class="resource-sub">Per potenziamenti settimanali</span></div>' +
+    '<span class="resource-label">XP Signore Supremo Totale</span>' +
+    '<span class="resource-sub">Totale accumulato</span></div>' +
+    '<div class="counter-controls">' +
+    '<button class="btn-circle" data-camp-action="oxpt-dec">−</button>' +
+    '<input type="number" id="overlord-xp-total-input" class="inline-input counter-input" value="' + c.overlordXPTotal + '" min="0" style="color: var(--accent-purple);" data-camp-input="overlord-xp-total" aria-label="XP Signore Supremo Totale">' +
+    '<button class="btn-circle" data-camp-action="oxpt-inc">+</button>' +
+    '</div></div>' +
+    '<div class="resource-row"><div class="resource-info">' +
+    '<span class="resource-label">XP Signore Supremo Disponibili</span>' +
+    '<span class="resource-sub">Da spendere per i potenziamenti</span></div>' +
     '<div class="counter-controls">' +
     '<button class="btn-circle" data-camp-action="oxp-dec">−</button>' +
-    '<input type="number" id="overlord-xp-input" class="inline-input counter-input" value="' + c.overlordXP + '" min="0" style="color: var(--accent-purple);" data-camp-input="overlord-xp" aria-label="XP Signore Supremo">' +
+    '<input type="number" id="overlord-xp-input" class="inline-input counter-input" value="' + c.overlordXP + '" min="0" style="color: var(--accent-purple);" data-camp-input="overlord-xp" aria-label="XP Signore Supremo Disponibili">' +
     '<button class="btn-circle" data-camp-action="oxp-inc">+</button>' +
+    '</div></div>' +
+    '<div class="resource-row"><div class="resource-info">' +
+    '<span class="resource-label">XP Totali</span>' +
+    '<span class="resource-sub">XP Eroi + XP Signore Supremo Totale</span></div>' +
+    '<div class="counter-controls">' +
+    '<input type="number" id="total-xp-input" class="inline-input counter-input" value="' + (c.combinedXP + c.overlordXPTotal) + '" readonly style="color: var(--accent-gold);" aria-label="XP Totali" title="XP Eroi + XP Signore Supremo Totale">' +
     '</div></div>' +
     '<div class="pool-bar">' +
     '<span>Eroi: <strong>' + c.partyLocation + '</strong></span>' +
@@ -858,6 +905,10 @@ export function initCampaignUI() {
       adjustOverlordXP(-1);
     } else if (action === "oxp-inc") {
       adjustOverlordXP(1);
+    } else if (action === "oxpt-dec") {
+      adjustOverlordXPTotal(-1);
+    } else if (action === "oxpt-inc") {
+      adjustOverlordXPTotal(1);
     } else if (action === "spawn-lt") {
       spawnLieutenant();
     } else if (action === "remove-lt") {
@@ -887,6 +938,8 @@ export function initCampaignUI() {
       setCombinedXP(inputEl.value);
     } else if (field === "overlord-xp") {
       setOverlordXP(inputEl.value);
+    } else if (field === "overlord-xp-total") {
+      setOverlordXPTotal(inputEl.value);
     }
   });
 
