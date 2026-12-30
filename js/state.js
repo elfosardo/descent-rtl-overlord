@@ -1,11 +1,11 @@
-import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js?v=27";
+import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js?v=28";
 import {
   DEFAULT_CAMPAIGN_STATE,
   DEFAULT_CITIES,
   DUNGEON_NAMES,
   createDefaultDungeons,
   getCampaignLevel
-} from "./campaign-data.js?v=27";
+} from "./campaign-data.js?v=28";
 
 function cloneDefaultCampaign() {
   return JSON.parse(JSON.stringify(DEFAULT_CAMPAIGN_STATE));
@@ -48,7 +48,8 @@ function mergeCampaign(rawCampaign) {
     const rawDungeon = rawDungeons[name] && typeof rawDungeons[name] === "object" ? rawDungeons[name] : {};
     mergedDungeons[name] = {
       status: validStatuses.has(rawDungeon.status) ? rawDungeon.status : "unexplored",
-      tier: validTiers.has(rawDungeon.tier) ? rawDungeon.tier : null
+      tier: validTiers.has(rawDungeon.tier) ? rawDungeon.tier : null,
+      destroyed: Boolean(rawDungeon.destroyed)
     };
   });
 

@@ -15,8 +15,8 @@ import {
   getCityConnections,
   findNextStepTowardNearestUnrazed,
   rollBlackPowerDie
-} from "./campaign-data.js?v=27";
-import { getState, saveState, pushUndoState, addLog } from "./state.js?v=27";
+} from "./campaign-data.js?v=28";
+import { getState, saveState, pushUndoState, addLog } from "./state.js?v=28";
 
 let selectedLocation = "Tamalir";
 let activeWeekStep = 1;
@@ -120,14 +120,24 @@ export function toggleCityRazed(cityName) {
   const state = getState();
   const city = state.campaign.cities[cityName];
   if (!city) return;
-  pushUndoState((city.razed ? "Ripristina " : "Radi al suolo ") + cityName);
+  pushUndoState((city.razed ? "Ripristina " : "Distruggi ") + cityName);
   city.razed = !city.razed;
   if (city.razed) {
     state.campaign.lieutenants.forEach((lt) => {
       if (lt.location === cityName) lt.besieging = false;
     });
   }
-  addLog(cityName + (city.razed ? " marcata come RASA AL SUOLO." : " ripristinata (non più rasa)."), false);
+  addLog(cityName + (city.razed ? " marcata come DISTRUTTA." : " ripristinata (non più distrutta)."), false);
+  saveState();
+}
+
+export function toggleDungeonDestroyed(dungeonName) {
+  const state = getState();
+  const dungeon = state.campaign.dungeons[dungeonName];
+  if (!dungeon) return;
+  pushUndoState((dungeon.destroyed ? "Ripristina " : "Distruggi ") + dungeonName);
+  dungeon.destroyed = !dungeon.destroyed;
+  addLog("Dungeon " + dungeonName + (dungeon.destroyed ? " segnato come DISTRUTTO." : " ripristinato (non più distrutto)."), false);
   saveState();
 }
 
@@ -215,7 +225,7 @@ export function runWeekStep1() {
   lastStepMessage =
     "Passo 1 completato: Settimana " + c.gameWeek +
     " | Livello: " + nextLevel +
-    " | +" + conquestGain + " Conquista SS (1 base + " + razedCount + " rase)." + promoMsg;
+    " | +" + conquestGain + " Conquista SS (1 base + " + razedCount + " distrutte)." + promoMsg;
   activeWeekStep = 2;
 
   addLog("Settimana " + c.gameWeek + " (Tempo Passa): +" + conquestGain + " Conquista SS." + promoMsg, false);
@@ -286,12 +296,12 @@ export function rollCitySiegeCheck(cityName, faceIndexOverride = null) {
     c.lieutenants.forEach((lt) => {
       if (lt.location === cityName) lt.besieging = false;
     });
-    lastStepMessage = "Dado Potere Nero su " + cityName + ": " + result.label + " → " + cityName + " RASA AL SUOLO!";
-    addLog("Assedio a " + cityName + ": " + result.label + " → CITTÀ RASA AL SUOLO!", false);
+    lastStepMessage = "Dado Potere Nero su " + cityName + ": " + result.label + " → " + cityName + " DISTRUTTA!";
+    addLog("Assedio a " + cityName + ": " + result.label + " → CITTÀ DISTRUTTA!", false);
     saveState();
 
     if (cityName === "Tamalir" && typeof alert === "function") {
-      alert("VITTORIA DEL SIGNORE SUPREMO! Tamalir è stata rasa al suolo!");
+      alert("VITTORIA DEL SIGNORE SUPREMO! Tamalir è stata distrutta!");
     }
     return { ok: true, razed: true, victory: cityName === "Tamalir", result };
   }
@@ -371,25 +381,41 @@ function renderSvgMap(c) {
     const isSelected = selectedLocation === name;
     const isPartyHere = c.partyLocation === name;
     const isKeepHere = c.overlordKeep === name;
+    const isDestroyed = Boolean(dState.destroyed);
     const ltsHere = c.lieutenants.filter((lt) => lt.location === name);
 
-    const statusRing = dState.status === "active"
-      ? '<circle cx="' + def.x + '" cy="' + def.y + '" r="25" fill="rgba(250,204,21,0.14)" stroke="#facc15" stroke-width="3.5" stroke-dasharray="6 4" />'
-      : (dState.status === "cleared"
-        ? '<circle cx="' + def.x + '" cy="' + def.y + '" r="24" fill="rgba(22,163,74,0.2)" stroke="#22c55e" stroke-width="3.5" />'
-        : "");
+    const statusRing = isDestroyed
+      ? ""
+      : (dState.status === "active"
+        ? '<circle cx="' + def.x + '" cy="' + def.y + '" r="25" fill="rgba(250,204,21,0.14)" stroke="#facc15" stroke-width="3.5" stroke-dasharray="6 4" />'
+        : (dState.status === "cleared"
+          ? '<circle cx="' + def.x + '" cy="' + def.y + '" r="24" fill="rgba(22,163,74,0.2)" stroke="#22c55e" stroke-width="3.5" />'
+          : ""));
 
-    const clearedBadge = dState.status === "cleared"
+    const destroyedMark = isDestroyed
+      ? '<circle cx="' + def.x + '" cy="' + def.y + '" r="25" fill="rgba(127,29,29,0.45)" stroke="#ef4444" stroke-width="3.5" />' +
+        '<line x1="' + (def.x - 15) + '" y1="' + (def.y - 15) + '" x2="' + (def.x + 15) + '" y2="' + (def.y + 15) + '" stroke="#fecaca" stroke-width="4" stroke-linecap="round" />' +
+        '<line x1="' + (def.x + 15) + '" y1="' + (def.y - 15) + '" x2="' + (def.x - 15) + '" y2="' + (def.y + 15) + '" stroke="#fecaca" stroke-width="4" stroke-linecap="round" />'
+      : "";
+
+    const clearedBadge = !isDestroyed && dState.status === "cleared"
       ? '<g transform="translate(' + (def.x + 19) + ',' + (def.y - 19) + ')">' +
         '<circle cx="0" cy="0" r="11" fill="#16a34a" stroke="#dcfce7" stroke-width="1.5" />' +
         '<text x="0" y="4" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">✓</text>' +
         '</g>'
       : "";
 
-    const rumorBadge = dState.status === "active"
+    const rumorBadge = !isDestroyed && dState.status === "active"
       ? '<g transform="translate(' + def.x + ',' + (def.y + 30) + ')">' +
         '<rect x="-26" y="-9" width="52" height="17" rx="8" fill="#854d0e" stroke="#fde047" stroke-width="1.4" />' +
         '<text x="0" y="3.5" text-anchor="middle" font-size="10" font-weight="800" fill="#fef08a">' + (dState.tier ? dState.tier.toUpperCase() : "RUMOR") + '</text>' +
+        '</g>'
+      : "";
+
+    const destroyedBadge = isDestroyed
+      ? '<g transform="translate(' + def.x + ',' + (def.y + 30) + ')">' +
+        '<rect x="-39" y="-9" width="78" height="17" rx="8" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.4" />' +
+        '<text x="0" y="3.5" text-anchor="middle" font-size="10" font-weight="800" fill="#fecaca">DISTRUTTO</text>' +
         '</g>'
       : "";
 
@@ -416,11 +442,13 @@ function renderSvgMap(c) {
 
     return (
       '<g class="map-city-node" data-location="' + name + '">' +
-      '<title>' + name + '</title>' +
+      '<title>' + name + (isDestroyed ? ' (Distrutto)' : '') + '</title>' +
       statusRing +
+      destroyedMark +
       '<circle class="hotspot-ring" cx="' + def.x + '" cy="' + def.y + '" r="28" fill="rgba(0,0,0,0.01)" stroke="' + (isSelected ? "#e5a93c" : "transparent") + '" stroke-width="' + (isSelected ? 4 : 2) + '" />' +
       clearedBadge +
       rumorBadge +
+      destroyedBadge +
       partyMarker +
       keepMarker +
       ltMarker +
@@ -462,15 +490,15 @@ function renderSvgMap(c) {
 
     const badgeFill = city.razed ? "#7f1d1d" : (siegeCritical ? "#9a3412" : "rgba(15,23,42,0.92)");
     const badgeStroke = city.razed ? "#ef4444" : (siegeCritical ? "#fb923c" : "#f59e0b");
-    const badgeText = city.razed ? "RASA" : ("🛡 " + city.siege + "/" + city.defense);
+    const badgeText = city.razed ? "DISTRUTTA" : ("🛡 " + city.siege + "/" + city.defense);
 
     return (
       '<g class="map-city-node" data-location="' + name + '" data-city="' + name + '">' +
       '<title>' + name + ' (Difesa ' + city.defense + ')</title>' +
       razedMark +
       '<circle class="hotspot-ring" cx="' + coord.x + '" cy="' + coord.y + '" r="68" fill="rgba(0,0,0,0.01)" stroke="' + ringStroke + '" stroke-width="' + (isSelected ? 5 : 3.5) + '" stroke-dasharray="' + (isSelected ? "10 5" : "") + '" />' +
-      '<rect x="' + (coord.x - 32) + '" y="' + (coord.y + 54) + '" width="64" height="22" rx="10" fill="' + badgeFill + '" stroke="' + badgeStroke + '" stroke-width="1.8" />' +
-      '<text x="' + coord.x + '" y="' + (coord.y + 69) + '" text-anchor="middle" font-size="12.5" font-weight="800" fill="#f8fafc">' + badgeText + '</text>' +
+      '<rect x="' + (coord.x - 42) + '" y="' + (coord.y + 54) + '" width="84" height="22" rx="10" fill="' + badgeFill + '" stroke="' + badgeStroke + '" stroke-width="1.8" />' +
+      '<text x="' + coord.x + '" y="' + (coord.y + 69) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="#f8fafc">' + badgeText + '</text>' +
       partyMarker +
       ltMarker +
       '</g>'
@@ -479,7 +507,7 @@ function renderSvgMap(c) {
 
   return (
     '<svg viewBox="0 0 1174 1600" class="terrinoth-svg" role="img" aria-label="Mappa della Campagna di Terrinoth">' +
-    '<image href="assets/mappa_top.jpeg?v=27" x="0" y="0" width="1174" height="1600" />' +
+    '<image href="assets/mappa_top.jpeg?v=28" x="0" y="0" width="1174" height="1600" />' +
     dungeonElements +
     cityElements +
     '</svg>'
@@ -512,8 +540,8 @@ function renderLocationInspector(c) {
     return (
       '<div class="card">' +
       '<div class="card-title"><span>Ispezione Città: ' + selectedLocation + '</span>' +
-      '<span class="badge ' + (city.razed ? "badge-no" : (canRollSiege ? "badge-warn" : "badge-yes")) + '">' +
-      (city.razed ? "Rasa al suolo" : (canRollSiege ? "Assedio Critico" : "Intatta")) +
+      '<span class="badge ' + (city.razed ? "badge-danger" : (canRollSiege ? "badge-warn" : "badge-yes")) + '">' +
+      (city.razed ? "Distrutta" : (canRollSiege ? "Assedio Critico" : "Intatta")) +
       '</span></div>' +
       '<div class="city-meta">' +
       '<span class="resource-sub">Regione: <strong>' + meta.region + '</strong></span>' +
@@ -527,7 +555,7 @@ function renderLocationInspector(c) {
       '</div>' +
       '<div class="resource-row" style="margin-top: 12px;">' +
       '<div class="resource-info"><span class="resource-label">Segnalini Assedio</span>' +
-      '<span class="resource-sub">Rasa su Impulso Nero se &ge; ' + city.defense + '</span></div>' +
+      '<span class="resource-sub">Distrutta su Impulso Nero se &ge; ' + city.defense + '</span></div>' +
       '<div class="counter-controls">' +
       '<button class="btn-circle" data-camp-action="siege-dec" data-city="' + selectedLocation + '">−</button>' +
       '<span class="counter-val">' + city.siege + '</span>' +
@@ -538,7 +566,7 @@ function renderLocationInspector(c) {
         ? '<button class="danger" data-camp-action="roll-siege" data-city="' + selectedLocation + '">🎲 Tira Dado Potere Nero (Assedio)</button>'
         : "") +
       '<button class="' + (city.razed ? "success" : "danger") + '" data-camp-action="toggle-razed" data-city="' + selectedLocation + '">' +
-      (city.razed ? "Ripristina Città" : "Marca come Rasa") +
+      (city.razed ? "Ripristina Città" : "Segna come Distrutta") +
       '</button>' +
       '</div>' +
       connectionsHtml +
@@ -547,17 +575,22 @@ function renderLocationInspector(c) {
   }
 
   const def = DUNGEON_DEFINITIONS[selectedLocation];
-  const dState = c.dungeons[selectedLocation] || { status: "unexplored", tier: null };
+  const dState = c.dungeons[selectedLocation] || { status: "unexplored", tier: null, destroyed: false };
   const isKeepHere = c.overlordKeep === selectedLocation;
+  const isDestroyed = Boolean(dState.destroyed);
   const kindLabel = def.kind === "skull"
     ? "Tana Teschio / Avatar"
     : (def.kind === "sanctuary" ? "Santuario / Addestramento" : "Dungeon");
-  const statusLabel = dState.status === "cleared"
-    ? "Completato"
-    : (dState.status === "active" ? "Attivo (Rumor)" : "Inesplorato");
-  const statusBadgeClass = dState.status === "cleared"
-    ? "badge-yes"
-    : (dState.status === "active" ? "badge-warn" : "badge-no");
+  const statusLabel = isDestroyed
+    ? "Distrutto"
+    : (dState.status === "cleared"
+      ? "Completato"
+      : (dState.status === "active" ? "Attivo (Rumor)" : "Inesplorato"));
+  const statusBadgeClass = isDestroyed
+    ? "badge-danger"
+    : (dState.status === "cleared"
+      ? "badge-yes"
+      : (dState.status === "active" ? "badge-warn" : "badge-no"));
 
   return (
     '<div class="card">' +
@@ -588,6 +621,11 @@ function renderLocationInspector(c) {
     '<button class="' + (dState.tier === "Silver" ? "warning" : "") + '" data-camp-action="dungeon-tier" data-location="' + selectedLocation + '" data-tier="Silver">Argento</button>' +
     '<button class="' + (dState.tier === "Gold" ? "warning" : "") + '" data-camp-action="dungeon-tier" data-location="' + selectedLocation + '" data-tier="Gold">Oro</button>' +
     '</div>' +
+    '<div class="action-row">' +
+    '<button class="' + (isDestroyed ? "success" : "danger") + '" data-camp-action="toggle-dungeon-destroyed" data-location="' + selectedLocation + '">' +
+    (isDestroyed ? "Ripristina Dungeon" : "Segna come Distrutto") +
+    '</button>' +
+    '</div>' +
     connectionsHtml +
     '</div>'
   );
@@ -599,8 +637,9 @@ function renderCampaignSidebar(state) {
   const razedCount = Object.values(c.cities).filter((city) => city.razed).length;
   const tamalirRazed = c.cities.Tamalir && c.cities.Tamalir.razed;
 
-  const activeDungeons = DUNGEON_NAMES.filter((name) => c.dungeons[name] && c.dungeons[name].status === "active");
+  const activeDungeons = DUNGEON_NAMES.filter((name) => c.dungeons[name] && c.dungeons[name].status === "active" && !c.dungeons[name].destroyed);
   const clearedDungeons = DUNGEON_NAMES.filter((name) => c.dungeons[name] && c.dungeons[name].status === "cleared");
+  const destroyedDungeons = DUNGEON_NAMES.filter((name) => c.dungeons[name] && c.dungeons[name].destroyed);
 
   const ltRows = c.lieutenants.length === 0
     ? '<p class="resource-sub">Nessun Luogotenente attivo sulla mappa.</p>'
@@ -625,7 +664,7 @@ function renderCampaignSidebar(state) {
   return (
     '<div class="left-col">' +
     (tamalirRazed
-      ? '<div class="rule-box danger" style="margin-top:0;"><strong>VITTORIA DEL SIGNORE SUPREMO!</strong><p>Tamalir è stata rasa al suolo.</p></div>'
+      ? '<div class="rule-box danger" style="margin-top:0;"><strong>VITTORIA DEL SIGNORE SUPREMO!</strong><p>Tamalir è stata distrutta.</p></div>'
       : "") +
     '<div class="card">' +
     '<div class="card-title"><span>Stato Campagna</span>' +
@@ -657,7 +696,7 @@ function renderCampaignSidebar(state) {
     '<div class="pool-bar">' +
     '<span>Eroi: <strong>' + c.partyLocation + '</strong></span>' +
     '<span>Roccaforte: <strong>' + c.overlordKeep + '</strong></span>' +
-    '<span>Rase: <strong>' + razedCount + '/8</strong></span>' +
+    '<span>Distrutte: <strong>' + razedCount + '/8</strong></span>' +
     '</div>' +
     '<div class="pool-bar"><span>Conquista SS: <strong style="color: var(--accent-gold);">' + state.conquest + '</strong></span>' +
     '<span>Conquista Eroi: <strong style="color: var(--accent-blue);">' + (state.heroConquest || 0) + '</strong></span></div>' +
@@ -666,7 +705,7 @@ function renderCampaignSidebar(state) {
     '<div class="card" style="margin-top: 18px;">' +
     '<div class="card-title"><span>Dungeon su Mappa</span>' +
     '<span class="badge badge-no">' + clearedDungeons.length + '/' + DUNGEON_NAMES.length + ' compl.</span></div>' +
-    '<div class="pool-bar" style="margin-bottom:8px;"><span>Attivi (Rumor): <strong>' + activeDungeons.length + '</strong></span><span>Completati: <strong>' + clearedDungeons.length + '</strong></span></div>' +
+    '<div class="pool-bar" style="margin-bottom:8px;"><span>Attivi (Rumor): <strong>' + activeDungeons.length + '</strong></span><span>Completati: <strong>' + clearedDungeons.length + '</strong></span><span>Distrutti: <strong>' + destroyedDungeons.length + '</strong></span></div>' +
     activeDungeonLinks +
     '</div>' +
     '<div class="card" style="margin-top: 18px;">' +
@@ -688,7 +727,7 @@ function renderWeeklyResolver(state) {
 
   const dieBox = lastDieRoll
     ? '<div class="rule-box ' + (lastDieRoll.surges > 0 ? "danger" : "") + '"><strong>Ultimo Dado Potere Nero (' + lastDieRoll.cityName + '):</strong> ' +
-      lastDieRoll.label + (lastDieRoll.surges > 0 ? " — Città rasa al suolo!" : " — Nessun impulso.") + '</div>'
+      lastDieRoll.label + (lastDieRoll.surges > 0 ? " — Città distrutta!" : " — Nessun impulso.") + '</div>'
     : "";
 
   const siegeCheckButtons = siegeReadyCities.length > 0
@@ -712,7 +751,7 @@ function renderWeeklyResolver(state) {
     '<div class="week-steps-grid">' +
     '<div class="week-step-card ' + (activeWeekStep === 1 ? "active-step" : "") + '">' +
     '<h4>Passo 1: Il Tempo Passa</h4>' +
-    '<p class="resource-sub">Settimana +1, verifica soglie XP (' + c.combinedXP + ' XP &rarr; ' + getCampaignLevel(c.combinedXP) + '), +' + (1 + razedCount) + ' Conquista SS (1 base + ' + razedCount + ' rase).</p>' +
+    '<p class="resource-sub">Settimana +1, verifica soglie XP (' + c.combinedXP + ' XP &rarr; ' + getCampaignLevel(c.combinedXP) + '), +' + (1 + razedCount) + ' Conquista SS (1 base + ' + razedCount + ' distrutte).</p>' +
     '<div class="action-row"><button class="primary" data-camp-action="week-step-1">Esegui Passo 1</button></div>' +
     '</div>' +
     '<div class="week-step-card ' + (activeWeekStep === 2 ? "active-step" : "") + '">' +
@@ -751,7 +790,8 @@ export function renderCampaignUI() {
     '<span class="legend-item" style="color:#ddd6fe;">■ KEEP</span>' +
     '<span class="legend-item" style="color:#fca5a5;">⚔ Luogotenente</span>' +
     '<span class="legend-item" style="color:#fde047;">◌ Rumor Attivo</span>' +
-    '<span class="legend-item" style="color:#86efac;">✓ Completato</span>';
+    '<span class="legend-item" style="color:#86efac;">✓ Completato</span>' +
+    '<span class="legend-item" style="color:#fca5a5;">✕ Distrutto</span>';
 
   root.innerHTML =
     renderCampaignSidebar(state) +
@@ -802,6 +842,8 @@ export function initCampaignUI() {
       rollCitySiegeCheck(actionBtn.dataset.city);
     } else if (action === "toggle-razed") {
       toggleCityRazed(actionBtn.dataset.city);
+    } else if (action === "toggle-dungeon-destroyed") {
+      toggleDungeonDestroyed(actionBtn.dataset.location);
     } else if (action === "dungeon-status") {
       setDungeonStatus(actionBtn.dataset.location, actionBtn.dataset.status);
     } else if (action === "dungeon-tier") {
