@@ -8,7 +8,7 @@ import {
   TACTICS,
   REACTIONS,
   getThreatIncome
-} from "./rules.js?v=23";
+} from "./rules.js?v=26";
 import {
   getState,
   getUndoStack,
@@ -18,7 +18,7 @@ import {
   startNewDungeon,
   exportState,
   importState
-} from "./state.js?v=23";
+} from "./state.js?v=26";
 import {
   drawTokens,
   spendHandToken,
@@ -44,8 +44,8 @@ import {
   prevPhase,
   nextPhase,
   selectMonsterType
-} from "./actions.js?v=23";
-import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js?v=23";
+} from "./actions.js?v=26";
+import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js?v=26";
 
 let activeMode = "dungeon";
 

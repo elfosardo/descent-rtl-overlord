@@ -15,8 +15,8 @@ import {
   getCityConnections,
   findNextStepTowardNearestUnrazed,
   rollBlackPowerDie
-} from "./campaign-data.js?v=23";
-import { getState, saveState, pushUndoState, addLog } from "./state.js?v=23";
+} from "./campaign-data.js?v=26";
+import { getState, saveState, pushUndoState, addLog } from "./state.js?v=26";
 
 let selectedLocation = "Tamalir";
 let activeWeekStep = 1;
@@ -479,7 +479,7 @@ function renderSvgMap(c) {
 
   return (
     '<svg viewBox="0 0 1174 1600" class="terrinoth-svg" role="img" aria-label="Mappa della Campagna di Terrinoth">' +
-    '<image href="assets/mappa_top.jpeg?v=23" x="0" y="0" width="1174" height="1600" />' +
+    '<image href="assets/mappa_top.jpeg?v=26" x="0" y="0" width="1174" height="1600" />' +
     dungeonElements +
     cityElements +
     '</svg>'
@@ -705,7 +705,7 @@ function renderWeeklyResolver(state) {
   ).join("");
 
   return (
-    '<div class="card" style="margin-top: 18px;">' +
+    '<div class="card">' +
     '<div class="card-title"><span>Avanzamento Settimana di Gioco (Advance Game Week)</span>' +
     '<span style="font-size: 0.8rem; color: var(--accent-gold);">Settimana ' + c.gameWeek + '</span></div>' +
     (lastStepMessage ? '<div class="rule-box warn" style="margin-top:0;">' + lastStepMessage + '</div>' : "") +
@@ -756,12 +756,14 @@ export function renderCampaignUI() {
   root.innerHTML =
     renderCampaignSidebar(state) +
     '<div class="right-col">' +
+    '<div class="campaign-main-col">' +
     '<div class="card">' +
     '<div class="card-title"><span>Mappa di Terrinoth</span>' +
     '<div class="map-legend">' + legendHtml + '</div></div>' +
     renderSvgMap(c) +
     '</div>' +
-    '<div style="margin-top: 18px;">' + renderLocationInspector(c) + '</div>' +
+    '<div>' + renderLocationInspector(c) + '</div>' +
+    '</div>' +
     renderWeeklyResolver(state) +
     '</div>';
 }
