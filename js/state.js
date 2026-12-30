@@ -1,11 +1,11 @@
-import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js?v=16";
+import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js?v=18";
 import {
   DEFAULT_CAMPAIGN_STATE,
   DEFAULT_CITIES,
   DUNGEON_NAMES,
   createDefaultDungeons,
   getCampaignLevel
-} from "./campaign-data.js?v=16";
+} from "./campaign-data.js?v=18";
 
 function cloneDefaultCampaign() {
   return JSON.parse(JSON.stringify(DEFAULT_CAMPAIGN_STATE));
