@@ -205,12 +205,18 @@ export function isCityLocation(locationName) {
   return Boolean(CITY_COORDS[locationName]);
 }
 
-export function getCampaignLevel(combinedXP) {
-  const xp = Number(combinedXP) || 0;
+export function getCampaignLevel(totalXP) {
+  const xp = Number(totalXP) || 0;
   if (xp >= 600) return "Final Battle";
   if (xp >= 400) return "Gold";
   if (xp >= 200) return "Silver";
   return "Copper";
+}
+
+export function getCampaignTotalXP(campaign) {
+  const combinedXP = Number(campaign && campaign.combinedXP) || 0;
+  const overlordXPTotal = Number(campaign && campaign.overlordXPTotal) || 0;
+  return combinedXP + overlordXPTotal;
 }
 
 export function getCampaignLevelInfo(levelName) {

@@ -11,12 +11,13 @@ import {
   getLocationCoords,
   isCityLocation,
   getCampaignLevel,
+  getCampaignTotalXP,
   getCampaignLevelInfo,
   getCityConnections,
   findNextStepTowardNearestUnrazed,
   rollBlackPowerDie
-} from "./campaign-data.js?v=29";
-import { getState, saveState, pushUndoState, addLog } from "./state.js?v=29";
+} from "./campaign-data.js?v=30";
+import { getState, saveState, pushUndoState, addLog } from "./state.js?v=30";
 
 let selectedLocation = "Tamalir";
 let activeWeekStep = 1;
@@ -66,7 +67,7 @@ export function adjustCombinedXP(delta) {
   if (nextXP === state.campaign.combinedXP) return;
   pushUndoState("XP Eroi " + (delta >= 0 ? "+" + delta : delta));
   state.campaign.combinedXP = nextXP;
-  state.campaign.campaignLevel = getCampaignLevel(nextXP);
+  state.campaign.campaignLevel = getCampaignLevel(getCampaignTotalXP(state.campaign));
   saveState();
 }
 
@@ -79,7 +80,7 @@ export function setCombinedXP(value) {
   }
   pushUndoState("Imposta XP Eroi a " + nextXP);
   state.campaign.combinedXP = nextXP;
-  state.campaign.campaignLevel = getCampaignLevel(nextXP);
+  state.campaign.campaignLevel = getCampaignLevel(getCampaignTotalXP(state.campaign));
   saveState();
 }
 
@@ -92,6 +93,7 @@ export function adjustOverlordXP(delta) {
   if (nextXP > state.campaign.overlordXPTotal) {
     state.campaign.overlordXPTotal = nextXP;
   }
+  state.campaign.campaignLevel = getCampaignLevel(getCampaignTotalXP(state.campaign));
   saveState();
 }
 
@@ -107,6 +109,7 @@ export function setOverlordXP(value) {
   if (nextXP > state.campaign.overlordXPTotal) {
     state.campaign.overlordXPTotal = nextXP;
   }
+  state.campaign.campaignLevel = getCampaignLevel(getCampaignTotalXP(state.campaign));
   saveState();
 }
 
@@ -119,6 +122,7 @@ export function adjustOverlordXPTotal(delta) {
   pushUndoState("XP SS Totali " + (delta >= 0 ? "+" + delta : delta));
   state.campaign.overlordXPTotal = nextTotal;
   state.campaign.overlordXP = Math.max(0, state.campaign.overlordXP + appliedDelta);
+  state.campaign.campaignLevel = getCampaignLevel(getCampaignTotalXP(state.campaign));
   saveState();
 }
 
@@ -134,6 +138,7 @@ export function setOverlordXPTotal(value) {
   pushUndoState("Imposta XP SS Totali a " + nextTotal);
   state.campaign.overlordXPTotal = nextTotal;
   state.campaign.overlordXP = Math.max(0, state.campaign.overlordXP + appliedDelta);
+  state.campaign.campaignLevel = getCampaignLevel(getCampaignTotalXP(state.campaign));
   saveState();
 }
 
@@ -244,7 +249,8 @@ export function runWeekStep1() {
 
   c.gameWeek += 1;
   const prevLevel = c.campaignLevel;
-  const nextLevel = getCampaignLevel(c.combinedXP);
+  const totalXP = getCampaignTotalXP(c);
+  const nextLevel = getCampaignLevel(totalXP);
   c.campaignLevel = nextLevel;
 
   const razedCount = Object.values(c.cities).filter((city) => city.razed).length;
@@ -540,7 +546,7 @@ function renderSvgMap(c) {
 
   return (
     '<svg viewBox="0 0 1174 1600" class="terrinoth-svg" role="img" aria-label="Mappa della Campagna di Terrinoth">' +
-    '<image href="assets/mappa_top.jpeg?v=29" x="0" y="0" width="1174" height="1600" />' +
+    '<image href="assets/mappa_top.jpeg?v=30" x="0" y="0" width="1174" height="1600" />' +
     dungeonElements +
     cityElements +
     '</svg>'
@@ -738,7 +744,7 @@ function renderCampaignSidebar(state) {
     '<span class="resource-label">XP Totali</span>' +
     '<span class="resource-sub">XP Eroi + XP Signore Supremo Totale</span></div>' +
     '<div class="counter-controls">' +
-    '<input type="number" id="total-xp-input" class="inline-input counter-input" value="' + (c.combinedXP + c.overlordXPTotal) + '" readonly style="color: var(--accent-gold);" aria-label="XP Totali" title="XP Eroi + XP Signore Supremo Totale">' +
+    '<input type="number" id="total-xp-input" class="inline-input counter-input" value="' + getCampaignTotalXP(c) + '" readonly style="color: var(--accent-gold);" aria-label="XP Totali" title="XP Eroi + XP Signore Supremo Totale">' +
     '</div></div>' +
     '<div class="pool-bar">' +
     '<span>Eroi: <strong>' + c.partyLocation + '</strong></span>' +
@@ -798,7 +804,7 @@ function renderWeeklyResolver(state) {
     '<div class="week-steps-grid">' +
     '<div class="week-step-card ' + (activeWeekStep === 1 ? "active-step" : "") + '">' +
     '<h4>Passo 1: Il Tempo Passa</h4>' +
-    '<p class="resource-sub">Settimana +1, verifica soglie XP (' + c.combinedXP + ' XP &rarr; ' + getCampaignLevel(c.combinedXP) + '), +' + (1 + razedCount) + ' Conquista SS (1 base + ' + razedCount + ' distrutte).</p>' +
+    '<p class="resource-sub">Settimana +1, verifica soglie XP (' + getCampaignTotalXP(c) + ' XP Totali &rarr; ' + getCampaignLevel(getCampaignTotalXP(c)) + '), +' + (1 + razedCount) + ' Conquista SS (1 base + ' + razedCount + ' distrutte).</p>' +
     '<div class="action-row"><button class="primary" data-camp-action="week-step-1">Esegui Passo 1</button></div>' +
     '</div>' +
     '<div class="week-step-card ' + (activeWeekStep === 2 ? "active-step" : "") + '">' +

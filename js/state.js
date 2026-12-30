@@ -1,11 +1,12 @@
-import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js?v=29";
+import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js?v=30";
 import {
   DEFAULT_CAMPAIGN_STATE,
   DEFAULT_CITIES,
   DUNGEON_NAMES,
   createDefaultDungeons,
-  getCampaignLevel
-} from "./campaign-data.js?v=29";
+  getCampaignLevel,
+  getCampaignTotalXP
+} from "./campaign-data.js?v=30";
 
 function cloneDefaultCampaign() {
   return JSON.parse(JSON.stringify(DEFAULT_CAMPAIGN_STATE));
@@ -75,7 +76,7 @@ function mergeCampaign(rawCampaign) {
   return {
     gameWeek: Math.max(1, Number(rawCampaign.gameWeek) || 1),
     combinedXP,
-    campaignLevel: getCampaignLevel(combinedXP),
+    campaignLevel: getCampaignLevel(getCampaignTotalXP({ combinedXP, overlordXPTotal })),
     partyLocation: isValidLocation(rawCampaign.partyLocation) ? rawCampaign.partyLocation : defaults.partyLocation,
     overlordKeep: mergedDungeons[rawCampaign.overlordKeep] ? rawCampaign.overlordKeep : defaults.overlordKeep,
     overlordXP,
