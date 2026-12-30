@@ -8,7 +8,7 @@ import {
   TACTICS,
   REACTIONS,
   getThreatIncome
-} from "./rules.js?v=19";
+} from "./rules.js?v=22";
 import {
   getState,
   getUndoStack,
@@ -18,7 +18,7 @@ import {
   resetState,
   exportState,
   importState
-} from "./state.js?v=19";
+} from "./state.js?v=22";
 import {
   drawTokens,
   spendHandToken,
@@ -44,8 +44,8 @@ import {
   prevPhase,
   nextPhase,
   selectMonsterType
-} from "./actions.js?v=19";
-import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js?v=19";
+} from "./actions.js?v=22";
+import { initCampaignUI, renderCampaignUI } from "./campaign-ui.js?v=22";
 
 let activeMode = "dungeon";
 
@@ -166,16 +166,25 @@ function renderPhaseBody(state) {
     const powerReady = (state.threat >= 16 && state.hand >= 1) || (state.threat >= 10 && state.hand >= 4);
     const charmReady = (state.threat >= 8 && state.hand >= 1) || (state.threat >= 2 && state.hand >= 4);
     container.innerHTML =
-      '<div class="phase-header"><h2>Fase 5: Potere &amp; Seduzione Oscura</h2><span class="badge ' +
-      (powerReady || charmReady ? "badge-yes" : "badge-no") + '">' +
-      (powerReady ? "Potere Pronto" : (charmReady ? "Seduzione Pronta" : "Sotto Soglia")) + '</span></div>' +
-      '<div class="rule-box"><ul>' +
-      '<li><strong>Carta Potere:</strong> Se limite campagna non raggiunto (Rame 1 / Argento 2 / Oro 3) e (Minaccia &ge; 16 + &ge; 1 Segn.) OPPURE (Minaccia &ge; 10 + &ge; 4 Segn.) &rarr; Pesca dal mazzo <strong>POTERE</strong>.</li>' +
-      '<li><strong>Seduzione Oscura (Dark Charm):</strong> Se almeno un Eroe ha <strong>PF &lt; 50%</strong> e (Minaccia &ge; 8 + &ge; 1 Segn.) OPPURE (Minaccia &ge; 2 + &ge; 4 Segn.) &rarr; Pesca per attivare <em>Seduzione Oscura</em> sull\'Eroe ferito.</li>' +
-      '</ul></div><div class="action-row"><label for="power-cost-input" style="font-size:0.85rem;">Costo carta:</label>' +
-      '<input type="number" id="power-cost-input" class="inline-input" value="3" min="0" max="20">' +
-      '<button class="primary" data-action="resolve-power">Paga Potere</button>' +
-      '<button class="warning" data-action="resolve-charm">Paga Seduzione Oscura</button></div>';
+      '<div class="phase-header"><h2>Fase 5: Potere &amp; Seduzione Oscura</h2></div>' +
+      '<div class="phase-sections">' +
+        '<div class="rule-box">' +
+          '<div class="phase-section-header"><strong>Carta Potere</strong><span class="badge ' +
+          (powerReady ? "badge-yes" : "badge-no") + '">' + (powerReady ? "Pronto" : "Sotto Soglia") + '</span></div>' +
+          '<p>Se il limite campagna non è raggiunto (Rame 1 / Argento 2 / Oro 3) e (Minaccia &ge; 16 + &ge; 1 Segn.) OPPURE (Minaccia &ge; 10 + &ge; 4 Segn.) &rarr; Pesca dal mazzo <strong>POTERE</strong>.</p>' +
+          '<div class="action-row"><label for="power-cost-input" style="font-size:0.85rem;">Costo carta Potere (Minaccia):</label>' +
+          '<input type="number" id="power-cost-input" class="inline-input" value="3" min="0" max="20">' +
+          '<button class="success" data-action="resolve-power" ' + (powerReady ? "" : "disabled") + '>Gioca Potere (−1 Segn.)</button></div>' +
+        '</div>' +
+        '<div class="rule-box">' +
+          '<div class="phase-section-header"><strong>Seduzione Oscura (Dark Charm)</strong><span class="badge ' +
+          (charmReady ? "badge-yes" : "badge-no") + '">' + (charmReady ? "Pronto" : "Sotto Soglia") + '</span></div>' +
+          '<p>Se almeno un Eroe ha <strong>PF &lt; 50%</strong> e (Minaccia &ge; 8 + &ge; 1 Segn.) OPPURE (Minaccia &ge; 2 + &ge; 4 Segn.) &rarr; Pesca per attivare <em>Seduzione Oscura</em> sull\'Eroe ferito.</p>' +
+          '<div class="action-row"><label for="charm-cost-input" style="font-size:0.85rem;">Costo carta Seduzione (Minaccia):</label>' +
+          '<input type="number" id="charm-cost-input" class="inline-input" value="3" min="0" max="20">' +
+          '<button class="success" data-action="resolve-charm" ' + (charmReady ? "" : "disabled") + '>Gioca Seduzione Oscura (−1 Segn.)</button></div>' +
+        '</div>' +
+      '</div>';
     return;
   }
 
@@ -441,7 +450,8 @@ function bindEvents() {
       const result = reopenEyes();
       if (!result.ok && result.error) alert(result.error);
     } else if (action === "resolve-power" || action === "resolve-charm") {
-      const input = document.getElementById("power-cost-input");
+      const inputId = action === "resolve-power" ? "power-cost-input" : "charm-cost-input";
+      const input = document.getElementById(inputId);
       const type = action === "resolve-power" ? "power" : "charm";
       const result = resolvePowerOrCharm(type, input ? input.value : "0");
       if (!result.ok && result.error) alert(result.error);
