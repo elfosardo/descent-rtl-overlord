@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Descent RTL — Assistente Signore Supremo (v0.22)</title>
-  <link rel="stylesheet" href="css/styles.css?v=22">
+  <title>Descent RTL — Assistente Signore Supremo (v0.23)</title>
+  <link rel="stylesheet" href="css/styles.css?v=23">
 </head>
 <body>
 
@@ -24,7 +24,7 @@
     <button id="export-btn" title="Scarica salvataggio JSON su file">⬇ Esporta</button>
     <button id="import-btn" title="Carica salvataggio JSON da file">⬆ Importa</button>
     <input type="file" id="import-file" accept=".json" style="display: none;">
-    <button id="reset-btn" class="danger">Reset</button>
+    <button id="new-dungeon-btn" class="danger" title="Avvia un nuovo sotterraneo con valori predefiniti (la campagna resta invariata)">New Dungeon</button>
   </div>
 </header>
 
@@ -223,7 +223,7 @@
   <em>Descent: Journeys in the Dark</em> e <em>The Road to Legend</em> sono marchi registrati di Fantasy Flight Publishing, Inc. Progetto fan-made non commerciale.
 </footer>
 
-<script type="module" src="js/ui.js?v=22"></script>
+<script type="module" src="js/ui.js?v=23"></script>
 <script>
   window.addEventListener("load", function () {
     if (window.location.protocol === "file:" && !window.__DESCENT_RTL_READY__) {

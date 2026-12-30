@@ -1,11 +1,11 @@
-import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js?v=22";
+import { STORAGE_KEY, MAX_UNDO, MAX_LOG_ENTRIES, DEFAULT_STATE } from "./rules.js?v=23";
 import {
   DEFAULT_CAMPAIGN_STATE,
   DEFAULT_CITIES,
   DUNGEON_NAMES,
   createDefaultDungeons,
   getCampaignLevel
-} from "./campaign-data.js?v=22";
+} from "./campaign-data.js?v=23";
 
 function cloneDefaultCampaign() {
   return JSON.parse(JSON.stringify(DEFAULT_CAMPAIGN_STATE));
@@ -165,9 +165,14 @@ export function clearLog() {
   saveState();
 }
 
-export function resetState() {
-  pushUndoState("Reset Partita");
+export function startNewDungeon() {
+  pushUndoState("Nuovo Dungeon");
+  const preservedCampaign = state.campaign
+    ? JSON.parse(JSON.stringify(state.campaign))
+    : cloneDefaultCampaign();
   state = cloneDefaultState();
+  state.campaign = preservedCampaign;
+  addLog("Nuovo sotterraneo avviato: risorse e fasi riportate ai valori iniziali. Campagna invariata.", false);
   saveState();
 }
 
